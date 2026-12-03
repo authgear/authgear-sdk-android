@@ -65,6 +65,7 @@ When a finding could be two of these, file it under the more user-facing one (Bu
    - Duplicated logic that the Flutter plugin or another file already has diverging copies of: note it if the diff makes the copies disagree.
    - KDoc that misdescribes the code, or a public API with no KDoc (it ships in the Dokka reference).
    - Missing or weakened tests: logic that is testable on the JVM (parsing, encoding, origin/rpId checks, option-to-request mapping) without a JVM unit test.
+   - Integration code changed without a test (AGENTS.md, "Unit tests for integration code"): a new or changed authorization URL parameter, request body, redirect parsing, bridge message or app2app URL with no test in the diff that asserts the exact wire format. Check that the test asserts the whole query or body, not only the new key, and that it would fail without the change (revert the source hunk, run `./gradlew :sdk:testDebugUnitTest --tests '<class>'`, restore).
    - Regressions in refactors: a check (initialization, minimum API level, an origin filter) that existed on the old path and is missing on the new one.
 
    Before filing anything here, ask what an app developer or user would see. If there is a symptom, it is a Bug.
