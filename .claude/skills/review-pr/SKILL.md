@@ -1,16 +1,16 @@
 ---
 name: review-pr
 description: Produce a structured code review report for the current branch's PR (purpose, API interface changes, code quality, bugs, behavior changes, security, performance), with a mandatory second verification pass. Use when the user asks "what does this PR do", "review this branch/PR", or asks to confirm/double-check review findings and look for more issues.
-argument-hint: "[remote/branch to compare against, defaults to upstream main]"
+argument-hint: "[remote/branch to compare against, defaults to authgear/main]"
 ---
 
-Produce a code review report for the commits on the current branch that are not yet on the upstream main branch. This skill has three phases: scoping, an initial report, and a mandatory verification pass that re-derives every finding with an objective check (not re-reading the same code and nodding along).
+Produce a code review report for the commits on the current branch that are not yet on the upstream `main` branch. This skill has three phases: scoping, an initial report, and a mandatory verification pass that re-derives every finding with an objective check (not re-reading the same code and nodding along).
 
 ## Phase 1: Scope the PR correctly
 
 Do NOT assume the local `main` branch is up to date. Establish the true upstream base first:
 
-1. Run `git remote -v` and identify the canonical upstream remote (the one pointing at `authgear/authgear-sdk-android`, conventionally named `authgear`; `origin` is usually the user's fork). Ask the user if it is ambiguous or absent.
+1. Run `git remote -v` and identify the upstream remote (the one pointing at `authgear/authgear-sdk-android`, conventionally named `authgear`; `origin` is usually the user's fork). Ask the user if it is ambiguous or absent. If an argument was given, use it as `<upstream-remote>/<branch>` instead.
 2. `git fetch <upstream-remote> main --quiet`
 3. `git merge-base HEAD <upstream-remote>/main`: this is the true base, regardless of what local `main` points at.
 4. `git log --oneline <base>..HEAD` to enumerate exactly the commits in scope. Sanity-check the list against `git log --oneline -5`; if the top commits don't match what the user expects, stop and re-check the remote/branch choice.
@@ -49,68 +49,68 @@ When a finding could be two of these, file it under the more user-facing one (Bu
 1. **Major purpose**: 3-6 sentences on what the commits accomplish and why, grouped by theme if they span several concerns.
 
 2. **API interface changes**: enumerate concretely, and say whether each is additive or breaking:
-   - Public Kotlin API: anything not `internal`/`private` in `com.oursky.authgear` (and `com.oursky.authgear.okhttp`). New/changed methods on `Authgear`, `*Options` classes, listener interfaces (`On*Listener`), `AuthgearDelegate`, `UIImplementation`, `TokenStorage`, `HTTPClient`, exceptions, enums.
-   - Source vs binary compatibility for Kotlin **and Java** callers: a parameter inserted before existing ones in a `@JvmOverloads` function or `data class … @JvmOverloads constructor` changes the generated overloads and the `componentN`/`copy` order; a new abstract method on a public interface breaks implementers (`AuthgearDelegate.onSessionStateChanged` gaining `error` was a breaking 4.0.0 change); a public `var` becoming `val`; a missing `@JvmOverloads` on a new function with defaults (Java must pass every argument).
-   - Both forms present: a new async method needs the `@MainThread` listener + `Handler` form and the `suspend fun Authgear.xxx` extension in `Authgear.kt`, with matching `@ExperimentalAuthgearApi` / `@RequiresApi` annotations on both.
+   - Public Kotlin API: anything not `internal`/`private` in `com.oursky.authgear` (and the OkHttp module) that the diff adds, removes or changes: methods on `Authgear`, options classes, listener interfaces, delegates, UI implementations, storage and HTTP client interfaces, exceptions, enums.
+   - Source vs binary compatibility for Kotlin **and Java** callers: a parameter inserted before existing ones in a `@JvmOverloads` function or `data class … @JvmOverloads constructor` changes the generated overloads and the `componentN`/`copy` order; a new abstract method on a public interface breaks implementers; a public `var` becoming `val`; a missing `@JvmOverloads` on a new function with defaults (Java must pass every argument).
+   - Both forms present: a new async method needs the `@MainThread` listener + `Handler` form and the `suspend fun Authgear.xxx` extension, with matching `@ExperimentalAuthgearApi` / `@RequiresApi` annotations on both.
    - Something new that should have been `internal` (a helper leaking into the public API and the Dokka reference).
-   - Breaking changes need a major version and an entry under `### Breaking` in `CHANGELOG.md`; a deprecation should use `@Deprecated` with a replacement message (as `Page.IDENTITY`). Check `CHANGELOG.md` against the `write-changelog` skill: a change an app can notice with no entry under `## Unreleased`, a breaking change outside `### Breaking`, a hard-wrapped entry, or an entry that misdescribes the change, says what did not change, or carries a Linear ref is a finding here. An entry that claims something the code doesn't do is a Bug.
-   - Wire protocol: new/changed authorization or token request parameters (`oauth/OidcAuthenticationRequest.kt`, `oauth/OidcTokenRequest.kt`), new `GrantType`s, new `window.authgearBridge` messages. The bridge must match `authgear-server/docs/specs/internal/webview-bridge.md`.
-   - Dependency changes in `sdk/build.gradle.kts` / `sdk-okhttp/build.gradle.kts`: they are transitive for apps. Check AAR metadata (`minCompileSdk`), required Kotlin version (the SDK compiles with Kotlin 1.9.23), and whether `security-crypto`/`tink-android` moved (read every `NOTE(backup)`).
-   - Sibling SDK parity: for a cross-SDK feature (`resource`/`scopes`, the WebView bridge, App2App, DPoP), check whether `authgear-sdk-ios`, `authgear-sdk-js`, and `authgear-sdk-flutter` (which has its own Kotlin under `android/`) need the same change, and list it as a follow-up.
+   - Breaking changes need a major version and an entry under `### Breaking` in `CHANGELOG.md`; a deprecation should use `@Deprecated` with a replacement message. Check `CHANGELOG.md` against the `write-changelog` skill: a change an app can notice with no entry under `## Unreleased`, a breaking change outside `### Breaking`, a hard-wrapped entry, or an entry that misdescribes the change, says what did not change, or carries a Linear ref is a finding here. An entry that claims something the code doesn't do is a Bug.
+   - Wire protocol: new or changed authorization or token request parameters, new grant types, new WebView bridge messages. These must match the server's spec (`docs/specs/` in authgear-server); a name that differs from the spec is a Bug.
+   - Dependency changes in the Gradle build files: they are transitive for apps. Check AAR metadata (`minCompileSdk`), the Kotlin version a dependency requires against the one the SDK builds with, and whether the encrypted-storage crypto libraries moved (read every `NOTE(backup)`). Per `write-changelog`, a raised floor apps must follow can be `### Changed` when the raise is common practice; a removed install method is always `### Breaking`.
+   - Sibling SDK parity: for a cross-SDK feature (`resource`/`scopes`, the WebView bridge, App2App, DPoP), check whether authgear-sdk-ios, authgear-sdk-js and authgear-sdk-flutter (which has its own Kotlin code for Android) need the same change, and list it as a follow-up.
 
 3. **Code quality issues**: look for:
-   - Style inconsistent with the file (there is no formatter in this repo; `kotlin.code.style=official`): import style, trailing commas, comment density.
+   - Style inconsistent with the file (there is no formatter; `kotlin.code.style=official`): import style, trailing commas, comment density.
    - Dead or unreachable code introduced by the diff (a `when` branch that can't match, an unused parameter, a `TAG` that is never used).
-   - Literals restating an existing constant or enum: `"refresh_token"` where `GrantType.REFRESH_TOKEN` exists, `"credentials.get"` where `BridgeMessageType.CREDENTIALS_GET` exists, a storage key outside `PersistentContainerStorage`'s keys. Check with `git grep -n '"<literal>"' -- '*.kt'`. File it under Bugs if the copy already disagrees with the original.
+   - Literals restating an existing constant or enum (grant types, bridge message types, storage keys). Check with `git grep -n '"<literal>"' -- '*.kt'`. File it under Bugs if the copy already disagrees with the original.
    - Duplicated logic that the Flutter plugin or another file already has diverging copies of: note it if the diff makes the copies disagree.
    - KDoc that misdescribes the code, or a public API with no KDoc (it ships in the Dokka reference).
-   - Missing or weakened tests: logic that is testable on the JVM (parsing, encoding, origin/rpId checks, option-to-request mapping) without a test in `sdk/src/test`.
-   - Regressions in refactors: a check (`requireIsInitialized()`, `requireMinimumBiometricAPILevel()`, an origin filter) that existed on the old path and is missing on the new one.
+   - Missing or weakened tests: logic that is testable on the JVM (parsing, encoding, origin/rpId checks, option-to-request mapping) without a JVM unit test.
+   - Regressions in refactors: a check (initialization, minimum API level, an origin filter) that existed on the old path and is missing on the new one.
 
    Before filing anything here, ask what an app developer or user would see. If there is a symptom, it is a Bug.
 
 4. **Bugs**: trace actual runtime behavior. Prioritize:
-   - **Threading**: a listener invoked directly instead of via `handler.post`; blocking I/O on the main thread (a new public method not launched on `scope`/`Dispatchers.IO`, or a `suspend` extension missing `withContext(Dispatchers.IO)` where its siblings have it); shared state in `AuthgearCore` mutated outside `synchronized(this)`; the single-flight refresh in `refreshAccessTokenIfNeeded` bypassed.
-   - **Coroutines and cancellation**: catching `Throwable`/`Exception` around a suspend call swallows `CancellationException`; a coroutine launched on a scope that outlives its activity; a pending job not cancelled on navigation or `onDestroy` (see `WebViewBridge.cancelPending`).
+   - **Threading**: a listener invoked directly instead of posted through the caller's `Handler`; blocking I/O on the main thread (a new public method not run off the main thread, or a `suspend` extension missing the dispatcher switch its siblings have); shared session state mutated without the lock the surrounding code uses; the single-flight token refresh bypassed.
+   - **Coroutines and cancellation**: catching `Throwable`/`Exception` around a suspend call swallows `CancellationException`; a coroutine launched on a scope that outlives its activity; a pending job not cancelled on navigation or `onDestroy`.
    - **Activity lifecycle and leaks**: holding an `Activity` or `View` in a long-lived object (the `Authgear` instance lives for the app); a `BroadcastReceiver` not unregistered on every path; state lost on recreation (rotation, process death) when the activity does not save it; `launchMode="singleTask"` assumptions.
-   - **Swallowed errors**: every `catch` the diff adds. It must fail (throw or call `on…Failed`), log and carry on (`Log.w(LOGTAG, …, e)`), or catch only the expected type. A bare `catch (e: Exception) { return null }` or `e.printStackTrace()` alone is a finding unless `null` is the documented contract.
-   - **Session state**: errors that should clear the session (`invalid_grant`, `invalid_dpop_proof` through `handleInvalidGrantError`) and are not, or are cleared when they shouldn't be; `AuthgearDelegate.onSessionStateChanged` not called, or called with the wrong `SessionStateChangeReason`.
+   - **Swallowed errors**: every `catch` the diff adds. It must fail (throw or call the failure callback), log and carry on (`Log.w(LOGTAG, …, e)`), or catch only the expected type. A bare `catch (e: Exception) { return null }` or `e.printStackTrace()` alone is a finding unless `null` is the documented contract.
+   - **Session state**: errors that should clear the session (`invalid_grant`, `invalid_dpop_proof`) and are not, or are cleared when they shouldn't be; the delegate's session-state callback not called, or called with the wrong reason.
    - **Null-safety**: new `!!` on values that can be null (server responses, intent extras, `Uri.getQueryParameter`), platform types from Java APIs treated as non-null.
    - **API level**: a newer platform API called without a `Build.VERSION.SDK_INT` check or `@RequiresApi` (the library declares no `minSdk`).
-   - **Encoding**: query vs form encoding (`net/QueryParameter.kt` uses `%20`, `net/FormData.kt` uses `+`; see `EncodingTest.kt`).
+   - **Encoding**: query vs form encoding (`%20` in a query, `+` in a form body).
    - **Defaults**: `resource`/`scopes` defaults from `configure` applied where they must not be (biometric setup, the app2app request handled by the authenticated app) or not applied where they must.
 
    For each bug, state the concrete failure scenario (inputs/state, then wrong output).
 
-5. **Behavior changes**: what the diff changes for app developers or end users, where the change looks deliberate. Include the heading even for pure refactors and say behavior is unchanged. Look for: new or changed request parameters; requests now refused; a moved default; UI changes in `CustomTabsUIImplementation`/`WebKitWebViewActivity`; a new dependency that raises `compileSdk` or changes the merged manifest (permissions, activities, `exported`). For each, state before, then after, and the consequence for an app upgrading. Then stop; do not argue the design.
+5. **Behavior changes**: what the diff changes for app developers or end users, where the change looks deliberate. Include the heading even for pure refactors and say behavior is unchanged. Look for: new or changed request parameters; requests now refused; a moved default; UI changes in the Custom Tabs or WebView UI implementations; a new dependency that raises `compileSdk` or changes the merged manifest (permissions, activities, `exported`). For each, state before, then after, and the consequence for an app upgrading. Then stop; do not argue the design.
 
 6. **Security issues**: check every changed flow for:
-   - **Token and secret handling**: refresh token, access token, ID token, app session token, code verifier, authorization code, device secret and private keys must never be logged, put in an exception message, placed in a URL other than where the protocol requires (`login_hint` for app session tokens), or stored outside `TokenStorage`/`ContainerStorage`/`InterAppSharedStorage` (EncryptedSharedPreferences) and AndroidKeyStore (`data/key/KeyRepoKeystore.kt`).
-   - **PKCE and redirect handling**: a verifier generated per request (`generateCodeVerifier`) and sent with the code; the redirect URI used for the token request derived from the actual redirect; `error`/`cancel` handled before `code` (`finishAuthorization`).
-   - **WebView and bridge**: `window.authgearBridge` is installed only for the endpoint's origin and `bridgeAllowedOrigins` that pass `isBridgeAllowedOrigin` (https, or http with host localhost); messages only from the main frame; passkey `rpId` checked with `isRpIdAllowed`; a reply dropped if the page navigated away. Flag any `addJavascriptInterface`, widened origin rules, file access settings, or `javaScriptEnabled` on a WebView that loads untrusted pages.
-   - **Intents and broadcasts**: result broadcasts must call `setPackage(packageName)`; receivers use `RECEIVER_NOT_EXPORTED` on API 33+; new activities stay `exported="false"` unless they must receive external intents, and then validate the data.
-   - **App2App**: `verifyAppIntegrityByUri` in `app2app/App2App.kt` (Digital Asset Links `handle_all_urls` entry plus signing-certificate SHA-256 match) is not weakened or skipped.
-   - **Biometric**: the key built in `Biometric.kt` keeps `setUserAuthenticationRequired(true)` (and `setUserAuthenticationParameters(0, …)` on API 30+, `setInvalidatedByBiometricEnrollment` as configured); a change that relaxes these lets the key sign without the user.
+   - **Token and secret handling**: refresh token, access token, ID token, app session token, code verifier, authorization code, device secret and private keys must never be logged, put in an exception message, placed in a URL other than where the protocol requires (`login_hint` for app session tokens), or stored outside the SDK's encrypted storage and AndroidKeyStore.
+   - **PKCE and redirect handling**: a verifier generated per request and sent with the code; the redirect URI used for the token request derived from the actual redirect; `error`/`cancel` handled before `code`.
+   - **WebView and bridge**: the bridge is installed only for the endpoint's origin and allowed origins (https, or http with host localhost); it answers messages only from the main frame; passkey `rpId` is checked against the page; a reply is dropped if the page navigated away. Flag any `addJavascriptInterface`, widened origin rules, file access settings, or `javaScriptEnabled` on a WebView that loads untrusted pages.
+   - **Intents and broadcasts**: result broadcasts are restricted to the app's own package (`setPackage`); receivers are registered not exported on API levels that support it; new activities stay `exported="false"` unless they must receive external intents, and then validate the data.
+   - **App2App**: app integrity verification (Digital Asset Links `handle_all_urls` entry plus signing-certificate SHA-256 match) is not weakened or skipped.
+   - **Biometric**: the biometric key keeps requiring user authentication for every use and is invalidated by biometric enrollment as configured; a change that relaxes these lets the key sign without the user.
    - **Dependencies**: new or bumped dependencies with known CVEs.
    - State explicitly when a check produced no findings rather than omitting the section.
 
-7. **Performance issues**: repeated network round trips where a cached value exists (`OAuthRepoHttp.getOidcConfiguration` caches the discovery document; don't bypass it); work on the main thread; new per-call `Handler`/`CoroutineScope` allocations in hot paths; unbounded retries or refresh loops; large objects kept alive by a singleton.
+7. **Performance issues**: repeated network round trips where a cached value exists (the OIDC discovery document is cached; don't bypass it); work on the main thread; new per-call `Handler`/`CoroutineScope` allocations in hot paths; unbounded retries or refresh loops; large objects kept alive by a singleton.
 
 ## Phase 3: Verification pass (mandatory, do not skip)
 
 Re-derive every reported bug, security issue and objective quality issue with an independent check; do not just re-read the code.
 
-- **CI parity (mandatory)**: run what `.github/actions/test/action.yaml` runs (the `test` job of `ci.yaml` and `maven.yaml`) and quote the real output:
-  - `make sdk`, `make sdk-okhttp`, `make app` for any Kotlin, Java, Gradle or manifest change.
-  - `make docs` when public signatures or KDoc changed (CI's `gh-pages` job).
-  - `./gradlew :sdk:testDebugUnitTest` when `sdk/src/test` covers the touched code (not in CI, but cheap).
-  - Instrumented tests (`./gradlew :sdk:connectedDebugAndroidTest`) and the fastlane `app`/`app2` jobs need an emulator or signing secrets; if you cannot run them, say so in the report instead of claiming they passed.
+- **CI parity (mandatory)**: read `.github/workflows/*.yaml` and the actions they use, run what they run for what the diff touches, and quote the real output.
+  - Also run `make docs` when public signatures or KDoc changed, and `./gradlew :sdk:testDebugUnitTest` when the JVM unit tests cover the touched code, whether or not CI runs them.
+  - Instrumented tests (`./gradlew :sdk:connectedDebugAndroidTest`) need an emulator, and the signed example-app and publish jobs need secrets; if you cannot run them, say so in the report instead of claiming they passed.
   - If a command fails, fix it and re-run before reporting the PR as clean. Note failures that also occur on `<base>` as pre-existing.
 - **API compatibility claims**: show the old and new signature side by side (`git show <base>:<path>` vs the working file). For a Java-compat claim, cite the `@JvmOverloads` (or its absence) and the parameter position; confirm `javasample` still compiles with `make app`.
-- **Threading claims**: cite the line that calls the listener and whether it is inside `handler.post`, and the dispatcher the call runs on.
+- **Threading claims**: cite the line that calls the listener and whether it is posted through the `Handler`, and the dispatcher the call runs on.
 - **Swallowed-error claims**: cite the `catch` line and the type it catches, and whether a `CancellationException` can reach it.
 - **Security claims**: cite the exact line that logs or stores the secret, or the origin/intent check that was removed, next to the sibling code that does it correctly.
-- **Logic claims** (encoding, origin matching, option-to-request mapping): reproduce with a throwaway JVM unit test in `sdk/src/test`, run it with `./gradlew :sdk:testDebugUnitTest --tests '<class>'`, quote the output, then delete the test.
+- **Logic claims** (encoding, origin matching, option-to-request mapping): reproduce with a throwaway JVM unit test, run it with `./gradlew :sdk:testDebugUnitTest --tests '<class>'`, quote the output, then delete the test.
+- **Spec claims**: quote the server spec or server code (authgear-server) beside the SDK line.
+- **Parity claims**: grep the sibling SDK in the workspace (`../authgear-sdk-ios`, `../authgear-sdk-js`, `../authgear-sdk-flutter`) and cite what it does; do not assume.
 - **Behavior-change claims**: show the before (`git show <base>:<path>`) and the after side by side.
 - **Every `file:line` citation**: re-derive it against the file on disk after the report is drafted, and quote the line's text beside the number. `grep -n '<the exact text>' <file>` is the check; if the text is gone, the finding is stale.
 - **Classification check**: re-read each finding's heading against the classification rule. Watch for an observable wrong result filed under Code quality, and a deliberate redesign filed under Bugs. Moving a finding at this stage is normal.

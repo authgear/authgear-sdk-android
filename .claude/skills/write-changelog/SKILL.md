@@ -15,6 +15,7 @@ Add one when an app using the SDK can notice the change:
 - a behavior change: what a method returns or throws, when the session is cleared, what the WebView shows, which thread a listener is called on
 - a bug fix an app could have observed
 - a new or bumped dependency that apps inherit, or that raises what apps need to build (`compileSdk`, Kotlin, JDK, desugaring)
+- a change to how the SDK is installed or distributed (an artifact, a repository it is published to)
 - a security fix
 
 Do **not** add one for internal refactors, tests, CI, fastlane, the Ruby `Gemfile.lock`, docs typos, or changes only to `javasample`. Effort spent is not a reason for an entry: if no app can observe it, it does not belong here.
@@ -25,11 +26,11 @@ If a later change in the same release cycle changes something already under `## 
 
 Write for someone reading the file once, quickly, right before upgrading.
 
-- Say what changed for the app, and what the app must do about it, if anything. Name the public API (`AuthenticateOptions.resource`, `WebKitWebViewUIImplementation.bridgeAllowedOrigins`).
+- Say what changed for the app, and what the app must do about it, if anything. Name the public API (e.g. `AuthenticateOptions.resource`).
 - State only what changed. Never write that something did *not* change.
 - Leave out how the work was done or verified, internal class names, and commit or PR history.
-- No Linear refs (`ref DEV-XXXX`): readers cannot open them (commit 4fd44ad removed them). Older released entries that have them stay as they are.
-- A new dependency apps inherit: name it with its version, as the passkey entry names `androidx.credentials:credentials` 1.5.0.
+- No Linear refs (`ref DEV-XXXX`): readers cannot open them. Leave the file's header notes and released entries as they are.
+- A new dependency apps inherit: name it with its version (`group:artifact` X.Y.Z).
 - A security-relevant option: say what it lets in and how to use it safely ("list only origins you control").
 - One bullet per line: never hard-wrap. Keep each bullet to a few sentences.
 
@@ -37,18 +38,18 @@ Write for someone reading the file once, quickly, right before upgrading.
 
 A change is breaking when an app that builds and works today can fail to build, or behave differently, after upgrading without changing its own code:
 
-- a public class, method, parameter or property removed or renamed, or its type or signature changed (including an interface method an app overrides, as `AuthgearDelegate.onSessionStateChanged` in 4.0.0)
+- a public class, method, parameter or property removed or renamed, or its type or signature changed (including an interface method an app overrides)
 - a required parameter added, or a new optional one inserted before existing ones (it breaks positional and Java calls)
 - a changed default, or stricter validation of input that was accepted
 - a removed install method or distribution channel apps use (an artifact no longer published, a repository the SDK no longer ships to)
 
-**Raised minimum versions** (`compileSdk`, Android API level, Kotlin, JDK) can go under `### Changed` in a minor release when raising them is common practice, as when an AndroidX dependency requires a newer `compileSdk` (the `compileSdk` 35 entry under Unreleased). Give the new value and why apps must follow. Use `### Breaking` only when the raise is unusual for the ecosystem.
+**Raised minimum versions** (`compileSdk`, Android API level, Kotlin, JDK) can go under `### Changed` in a minor release when raising them is common practice, as when an AndroidX dependency requires a newer `compileSdk`. Give the new value and why apps must follow. Use `### Breaking` only when the raise is unusual for the ecosystem.
 
-Put each breaking change under `### Breaking`, as in 4.0.0, and not also under another category. Say what to do: "implementations that override it must be updated". A breaking entry means the next release is a major version. Prefer deprecating with `@Deprecated` and a replacement first, and record that under `Deprecated`.
+Put each breaking change under `### Breaking`, and not also under another category (a removed install method is not `Removed`). Say what to do: "implementations that override it must be updated". A breaking entry means the next release is a major version. Prefer deprecating with `@Deprecated` and a replacement first, and record that under `Deprecated`.
 
 ### Changes shared with the sibling SDKs
 
-When the same feature lands in authgear-sdk-ios, authgear-sdk-flutter or authgear-sdk-js, reuse the wording of the entry already written there where it fits, adjusted to this SDK's API names. The passkey and `resource`/`scopes` entries read almost the same in every SDK's changelog.
+When the same feature lands in authgear-sdk-ios, authgear-sdk-flutter or authgear-sdk-js, reuse the wording of the entry already written there where it fits, adjusted to this SDK's API names.
 
 ## Format
 
@@ -78,4 +79,4 @@ Only when asked to prepare a release (see [CONTRIBUTING.md](../../../CONTRIBUTIN
 1. Pick the version from `## Unreleased`: any `### Breaking` entry → major; otherwise `Added` or `Deprecated` → minor; only `Fixed`/`Security` → patch.
 2. Rename `## Unreleased` to `## [X.Y.Z](https://github.com/authgear/authgear-sdk-android/compare/PREVIOUS...X.Y.Z) (YYYY-MM-DD)` with today's date and the previous release's tag (`git tag --sort=-creatordate` on `authgear`). Do not add an empty `## Unreleased` in the same commit; the next change adds it.
 3. Commit as `Release X.Y.Z` and open the PR from your fork against `authgear/authgear-sdk-android:main`.
-4. After merge, the tag (bare semver, no `v`) is pushed to `authgear` and `maven.yaml` publishes it. The version is not stored in any file. Do not tag or push tags unless asked.
+4. After merge, the tag (bare semver, no `v`) is pushed to `authgear`, and the tag push publishes it to Maven Central. The version is not stored in any file. Do not tag or push tags unless asked.
