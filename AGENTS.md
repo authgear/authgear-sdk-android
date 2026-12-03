@@ -24,7 +24,7 @@ This repository is the Authgear SDK for Android (Kotlin, published as `com.authg
 
 - Gradle comes from `./gradlew`; you need a JDK and an Android SDK (`ANDROID_HOME`, or `sdk.dir` in `local.properties`). Ruby and `bundle install` are needed only for fastlane.
 - `make sdk`, `make sdk-okhttp` and `make app` build the SDK, the OkHttp module and the example app (release).
-- `./gradlew :sdk:testDebugUnitTest` runs the JVM unit tests; add `--tests '<class or pattern>'` to run a subset.
+- `./gradlew :sdk:testDebugUnitTest` runs the JVM unit tests; add `--tests '<fully qualified class>'` or `--tests '<fully qualified class>.<method>'` (wildcards allowed) to run a subset.
 - `./gradlew :sdk:connectedDebugAndroidTest` runs the instrumented tests; it needs a device or emulator.
 - `make docs` builds the Dokka API reference from KDoc.
 - To run the example app, copy `local.properties.example` to `local.properties`, then install a debug variant with `./gradlew :javasample:install<Flavor>Debug`.
@@ -38,12 +38,23 @@ This repository is the Authgear SDK for Android (Kotlin, published as `com.authg
 - Prefer existing local patterns over inventing new ones.
 - Keep comments short. Explain *why*, not *what*, and match the comment density of the surrounding file. Longer rationale belongs in the commit message.
 - Reuse skills for repeatable workflows.
+- Run `./gradlew :sdk:testDebugUnitTest` after every change to the SDK or its tests, starting with `--tests '<the test class you touched>'`.
 - If you change code, run the narrowest relevant compile or test task first (e.g. `./gradlew :sdk:compileReleaseKotlin`, or `./gradlew :sdk:testDebugUnitTest --tests '...'`), then what CI runs. A change is done only when every CI check that the change affects passes locally.
 - Never silently drop an exception. Pick one of three on purpose:
   - **The call should fail:** throw, or pass it to the listener's failure callback on the caller's `Handler`.
   - **The call should carry on:** log it with `Log.w(LOGTAG, "...", e)` and continue.
   - **An exception is expected:** catch that one type and let everything else through. Do not catch `Throwable`/`Exception` to return `null` unless that is the function's documented contract.
 - Never hard-code a string literal that is already defined as a constant or enum (grant types, bridge message types, storage keys): use `GrantType.REFRESH_TOKEN`, not `"refresh_token"`. Reuse an existing list or helper instead of copying it.
+
+### Unit tests for integration code
+
+Integration code is whatever builds or reads what crosses a boundary: the authorization URL, token and other request bodies sent to the server, responses and redirect URLs read back, bridge messages exchanged with AuthUI, and URLs exchanged with other apps (app2app). A mistake there compiles, passes review and only shows when the server or the other side disagrees, so it gets a unit test.
+
+- **When you add or change an option, a parameter or a message, add or update a test that pins the exact wire format.** Set the option and assert the whole query or body the other side receives (`assertEquals` on the map), not just that the new parameter is present, so an extra or dropped parameter fails too.
+- **Read it the way the other side reads it.** Decode with the server's rules (in a query, `+` is a space and then percent-escapes are decoded, as in Go's `url.ParseQuery`), and use values with `+`, `&`, `=`, `%`, `#`, spaces and non-ASCII where a value comes from the app or the user.
+- **Test the pure function, not the network.** Build the request in a pure `internal` function that takes plain values (the endpoint, the options) and test that on the JVM. If the code you change mixes building a request with sending it or with Android classes that are stubs on the JVM (`android.net.Uri`, `android.util.Base64`), split out the building part first; don't add fakes for the HTTP client or storage.
+- **Take the expected values from the spec.** Copy parameter names and values from the server spec (`docs/specs/` in authgear-server, or the server code that reads them) into the test rather than from the SDK constant under test, so a typo in the SDK fails the test. This is the one place where restating a constant as a literal is intended.
+- **A known bug stays visible.** If a test exposes a bug you are not fixing in the same change, keep the correct assertion in a test of its own marked `@Test(expected = AssertionError::class)` with a `// Known bug: <what is wrong>` comment, and mention it in the PR. When the bug is fixed, that test fails and the `expected` must be removed.
 
 ### SDK rules
 
@@ -81,6 +92,7 @@ Versions are git tags in bare semver (no `v`); pushing a tag to `authgear` publi
 
 - Kotlin, Java, Gradle or manifest changes: the narrowest `./gradlew` compile or test task first, then what `.github/workflows/*.yaml` runs for what you touched.
 - Code covered by the JVM unit tests: `./gradlew :sdk:testDebugUnitTest`. Instrumented tests need an emulator; say so if you could not run them.
+- Integration code changes: a test in the same diff that fails without the change.
 - Public API changes: additive (or recorded as breaking), Java-callable, both listener and `suspend` forms, and `make app` and `make docs` still pass.
 - Changes an app can notice: a CHANGELOG entry under `## Unreleased`, written per `write-changelog` (under `### Breaking` if an app that works today can stop building or behave differently).
 - **Before marking any code change complete, run the `review-pr` skill on the diff and resolve every Bugs/Security/Performance/Code quality finding it reports** (or say why a finding is a false positive). `review-pr` also runs the CI-equivalent commands; a change is not complete until they pass, not just until the code "looks right".
