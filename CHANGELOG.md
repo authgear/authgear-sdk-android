@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- The WebView bridge of `WebKitWebViewUIImplementation` no longer drops its
+  reply when the page's URL has a character such as `|` in its path, query or
+  fragment. Before, the page waited for the reply forever.
+- An invalid URL in `bridgeAllowedOrigins` is skipped. Before, it turned off
+  the bridge for every origin.
+- When a navigation cancels a pending passkey request, the bridge replies with
+  the error `cancelled`, as on iOS. Before, it did not reply.
+
 ## [4.2.0] - 2026-12-03
 
 ### Added

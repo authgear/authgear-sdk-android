@@ -16,6 +16,37 @@ class WebViewBridgeTest {
     private fun parse(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 
     @Test
+    fun parseOriginKeepsOnlySchemeAndAuthority() {
+        assertEquals("https://auth.example.com:8443", parseOrigin("https://auth.example.com:8443/login?a=b#c").toString())
+        assertEquals("https://auth.example.com", parseOrigin("https://auth.example.com?a=b").toString())
+        assertEquals("https://auth.example.com", parseOrigin("https://auth.example.com").toString())
+    }
+
+    @Test
+    fun parseOriginAllowsCharactersThatBrowsersLeaveInURLs() {
+        assertEquals("https://auth.example.com", parseOrigin("https://auth.example.com/p^q?x=a|b&y={c}#d|e").toString())
+    }
+
+    @Test
+    fun parseOriginInvalid() {
+        assertNull(parseOrigin(null))
+        assertNull(parseOrigin("auth.example.com"))
+        assertNull(parseOrigin("https://auth|example.com/login"))
+    }
+
+    @Test
+    fun isSameOriginWithCharactersThatBrowsersLeaveInURLs() {
+        assertTrue(isSameOrigin("https://auth.example.com/login?x=a|b", "https://auth.example.com"))
+        assertFalse(isSameOrigin("https://other.example.com/login?x=a|b", "https://auth.example.com"))
+        assertFalse(isSameOrigin(null, "https://auth.example.com"))
+    }
+
+    @Test
+    fun bridgeAllowedOriginWithCharactersThatBrowsersLeaveInURLs() {
+        assertTrue(isBridgeAllowedOrigin("https://ui.example.com/login?x=a|b"))
+    }
+
+    @Test
     fun bridgeAllowedOriginAllowsHttps() {
         assertTrue(isBridgeAllowedOrigin("https://ui.example.com"))
         assertTrue(isBridgeAllowedOrigin("https://ui.example.com:8443/login?x=1"))
