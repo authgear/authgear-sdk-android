@@ -21,11 +21,10 @@ import com.oursky.authgear.data.assetlink.AssetLinkRepo
 import com.oursky.authgear.data.key.KeyRepo
 import com.oursky.authgear.data.oauth.OAuthRepo
 import com.oursky.authgear.dpop.DPoPProvider
-import com.oursky.authgear.net.toQueryParameter
 import com.oursky.authgear.oauth.OidcAuthenticationRequest
 import com.oursky.authgear.oauth.OidcTokenRequest
 import com.oursky.authgear.oauth.OidcTokenResponse
-import com.oursky.authgear.oauth.toQuery
+import com.oursky.authgear.oauth.toURL
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -244,13 +243,13 @@ internal class AuthgearCore(
         verifier: Verifier = generateCodeVerifier()
     ): AuthenticationRequest {
         requireIsInitialized()
-        val request = options.copy(
-            resource = options.resource ?: defaultResource,
-            scopes = options.scopes ?: defaultScopes
-        ).toRequest(
+        val request = options.toRequest(
             this.isSsoEnabled,
             this.preAuthenticatedURLEnabled,
-            dpopJKT = dPoPProvider.computeJKT())
+            dpopJKT = dPoPProvider.computeJKT(),
+            defaultResource = defaultResource,
+            defaultScopes = defaultScopes
+        )
         val authorizeUri = authorizeEndpoint(this.clientId, request, verifier)
         return AuthenticationRequest(authorizeUri, request.redirectUri, verifier)
     }
@@ -591,10 +590,7 @@ internal class AuthgearCore(
         codeVerifier: Verifier?
     ): Uri {
         val config = oauthRepo.getOidcConfiguration()
-        val query = request.toQuery(clientID, codeVerifier)
-        return Uri.parse(config.authorizationEndpoint).buildUpon().let {
-            it.encodedQuery(query.toQueryParameter())
-        }.build()
+        return Uri.parse(request.toURL(config.authorizationEndpoint, clientID, codeVerifier))
     }
 
     private fun setupVerifier(): Verifier {
