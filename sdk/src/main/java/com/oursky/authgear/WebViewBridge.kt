@@ -42,8 +42,10 @@ internal class WebViewBridge(private val activity: ComponentActivity) {
         private const val LOGTAG = "Authgear"
     }
 
-    // The pending credentials.get. Only one runs at a time.
-    private var pendingGet: Job? = null
+    // A credentials.get waiting for Credential Manager. Only one runs at a time.
+    private class PendingGet(val job: Job?, val id: String, val replyProxy: JavaScriptReplyProxy)
+
+    private var pendingGet: PendingGet? = null
 
     fun install(webView: WebView, allowedOrigins: List<Uri>) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
@@ -81,11 +83,17 @@ internal class WebViewBridge(private val activity: ComponentActivity) {
         }
     }
 
-    // Cancels the pending requests without replying: the page that sent them is gone.
+    // Cancels the pending request and replies error "cancelled", as iOS does.
+    // Usually the page that sent it is gone, and the reply goes nowhere.
     // Cancelling the job also cancels the request of Credential Manager.
+    //
+    // onPageStarted calls this when a new page commits, which is before the new page's scripts
+    // run. So a request of the new page always comes after, and it is not cancelled.
     fun cancelPending() {
-        pendingGet?.cancel()
+        val pending = pendingGet ?: return
         pendingGet = null
+        pending.job?.cancel()
+        pending.replyProxy.postMessage(BridgeReply(pending.id, BridgeStatus.ERROR, "cancelled").encode())
     }
 
     private suspend fun handle(
@@ -115,7 +123,7 @@ internal class WebViewBridge(private val activity: ComponentActivity) {
             replyProxy.postMessage(BridgeReply(id, BridgeStatus.UNSUPPORTED).encode())
             return
         }
-        if (pendingGet?.isActive == true) {
+        if (pendingGet != null) {
             replyProxy.postMessage(BridgeReply(id, BridgeStatus.ERROR, "a passkey request is in progress").encode())
             return
         }
@@ -131,12 +139,13 @@ internal class WebViewBridge(private val activity: ComponentActivity) {
             return
         }
 
-        val job = currentCoroutineContext()[Job]
-        pendingGet = job
+        val pending = PendingGet(currentCoroutineContext()[Job], id, replyProxy)
+        pendingGet = pending
+        // A cancelled request throws CancellationException here, and cancelPending() has replied.
         val reply = try {
             getPublicKeyCredential(id, publicKey)
         } finally {
-            if (pendingGet === job) {
+            if (pendingGet === pending) {
                 pendingGet = null
             }
         }
