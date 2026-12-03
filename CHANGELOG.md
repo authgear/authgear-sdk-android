@@ -32,6 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   resizing itself instead of being recreated, so the page is no longer
   reloaded and a pending passkey sheet stays usable.
 
+### Fixed
+
+- The query of URLs built by the SDK, such as the authorization URL and app2app
+  URLs, encodes a space as `%20` (RFC 3986) instead of `+`. Form bodies of
+  requests to the token endpoint still encode a space as `+`. Keys of both are
+  now encoded too, and neither ends with a trailing `&` any more. (#245)
+
 ## [4.1.0] - 2026-11-11
 
 ### Added
