@@ -9,6 +9,10 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+internal const val AUTHFLOW_CREATE_PATH = "/api/v1/authentication_flows"
+internal const val AUTHFLOW_INPUT_PATH = "/api/v1/authentication_flows/states/input"
+internal const val AUTHFLOW_STATE_PATH = "/api/v1/authentication_flows/states"
+
 // The bodies of the requests of the Authentication Flow API and the PAR endpoint. They are built here, in pure
 // functions, so that tests pin the exact bodies the server receives.
 

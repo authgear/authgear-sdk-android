@@ -56,14 +56,14 @@ internal class AuthgearCore(
     val clientId: String,
     private val authgearEndpoint: String,
     private val isSsoEnabled: Boolean,
-    private val preAuthenticatedURLEnabled: Boolean,
+    internal val preAuthenticatedURLEnabled: Boolean,
     private val app2AppOptions: App2AppOptions,
-    private val dPoPProvider: DPoPProvider,
+    internal val dPoPProvider: DPoPProvider,
     private val tokenStorage: TokenStorage,
     private val uiImplementation: UIImplementation,
     private val storage: ContainerStorage,
     private val sharedStorage: InterAppSharedStorage,
-    private val oauthRepo: OAuthRepo,
+    internal val oauthRepo: OAuthRepo,
     private val keyRepo: KeyRepo,
     private val assetLinkRepo: AssetLinkRepo,
     private val name: String
@@ -99,8 +99,10 @@ internal class AuthgearCore(
     )
 
     private var isInitialized = false
-    private var defaultResource: String? = null
-    private var defaultScopes: List<String>? = null
+    internal var defaultResource: String? = null
+        private set
+    internal var defaultScopes: List<String>? = null
+        private set
     private var refreshToken: String? = null
     var accessToken: String? = null
         private set
@@ -128,6 +130,10 @@ internal class AuthgearCore(
             requireMinimumApp2AppAPILevel()
         }
     }
+
+    /** The name of this container, which tells a state that belongs to another one. */
+    internal val containerName: String
+        get() = name
 
     val canReauthenticate: Boolean
         get() {
@@ -160,7 +166,7 @@ internal class AuthgearCore(
         }
     }
 
-    private fun requireIsInitialized() {
+    internal fun requireIsInitialized() {
         require(isInitialized) {
             "Authgear is not configured. Did you forget to call configure?"
         }
@@ -614,7 +620,7 @@ internal class AuthgearCore(
         return verifier
     }
 
-    private fun generateCodeVerifier(): Verifier {
+    internal fun generateCodeVerifier(): Verifier {
         // https://datatracker.ietf.org/doc/html/rfc7636#section-4.1
         // It is RECOMMENDED that the output of
         // a suitable random number generator be used to create a 32-octet

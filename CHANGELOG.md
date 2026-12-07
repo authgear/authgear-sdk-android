@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## Unreleased
 
+### Added
+
+- `Authgear.authflow` runs an Authentication Flow with your own UI instead of AuthUI. `Authflow.login`, `signup`, `signupLogin`, `reauth`, `promote` and `accountRecovery` start a flow and return an `AuthflowState` that tells the current step. `AuthflowState.input`, `batchInput` and `refresh` move it on. When the state is an `AuthflowFinishedState`, `finishLogin`, `finishSignup`, `finishSignupLogin`, `finishPromote` or `finishReauth` signs the user in. `AuthflowState.serialize` and `Authflow.restore` resume a flow after the app was ended. Each method has a listener form and a `suspend` extension. It needs a server that supports `POST /oauth2/par`, and an OAuth client that is first-party. The enums and `AuthflowData` of a state are open: keep an `else` branch, because a later release may add entries.
+
 ### Fixed
 
 - The WebView bridge of `WebKitWebViewUIImplementation` no longer drops its reply when the page's URL has a character such as `|` in its path, query or fragment. Before, the page waited for the reply forever.
