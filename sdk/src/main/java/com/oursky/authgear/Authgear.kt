@@ -12,6 +12,7 @@ import androidx.annotation.WorkerThread
 import com.oursky.authgear.app2app.App2AppAuthenticateOptions
 import com.oursky.authgear.app2app.App2AppAuthenticateRequest
 import com.oursky.authgear.app2app.App2AppOptions
+import com.oursky.authgear.authflow.Authflow
 import com.oursky.authgear.data.assetlink.AssetLinkRepoHttp
 import com.oursky.authgear.data.key.KeyRepoKeystore
 import com.oursky.authgear.data.oauth.OAuthRepoHttp
@@ -72,7 +73,12 @@ constructor(
         )
     }
 
-    private val scope = CoroutineScope(Dispatchers.IO)
+    internal val scope = CoroutineScope(Dispatchers.IO)
+
+    /**
+     * Runs an Authentication Flow with your own UI instead of AuthUI. See [Authflow].
+     */
+    val authflow: Authflow = Authflow(this)
 
     /**
      * OAuth client ID.

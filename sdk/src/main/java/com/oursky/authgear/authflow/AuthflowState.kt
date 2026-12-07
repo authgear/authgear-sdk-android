@@ -1,5 +1,9 @@
 package com.oursky.authgear.authflow
 
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.MainThread
+import com.oursky.authgear.AuthgearException
 import kotlinx.serialization.json.JsonObject
 import java.net.URI
 
@@ -17,6 +21,78 @@ open class AuthflowState internal constructor(
 ) {
     val isFinished: Boolean
         get() = action.type == AuthflowActionType.FINISHED
+
+    /**
+     * Passes the input of the user to the flow, and returns the next state. It fails with a [com.oursky.authgear.ServerException]
+     * when the server rejects the input, such as a wrong password; the state is unchanged, so the user can try again.
+     * It fails with an [AuthgearException] when the flow has finished: pass an [AuthflowFinishedState] to the finish method.
+     *
+     * @param input The input, such as `AuthflowInput(mapOf("identification" to "email", "login_id" to "user@example.com"))`.
+     * @param listener Called with the next state.
+     * @param handler The handler of the thread on which the listener is called.
+     * @see [AuthflowState.input] as a suspend function.
+     */
+    @MainThread
+    @JvmOverloads
+    fun input(input: AuthflowInput, listener: OnAuthflowStateListener, handler: Handler = Handler(Looper.getMainLooper())) {
+        context.scope.launchAuthflow(handler, { runInput(input) }, listener::onSuccess, listener::onFailed)
+    }
+
+    /**
+     * Passes several inputs, one after another, and returns the state after the last one. See [input].
+     * @see [AuthflowState.batchInput] as a suspend function.
+     */
+    @MainThread
+    @JvmOverloads
+    fun batchInput(inputs: List<AuthflowInput>, listener: OnAuthflowStateListener, handler: Handler = Handler(Looper.getMainLooper())) {
+        context.scope.launchAuthflow(handler, { runBatchInput(inputs) }, listener::onSuccess, listener::onFailed)
+    }
+
+    /**
+     * Retrieves the state again from the server, such as after another device approved a login link.
+     * @see [AuthflowState.refresh] as a suspend function.
+     */
+    @MainThread
+    @JvmOverloads
+    fun refresh(listener: OnAuthflowStateListener, handler: Handler = Handler(Looper.getMainLooper())) {
+        context.scope.launchAuthflow(handler, { runRefresh() }, listener::onSuccess, listener::onFailed)
+    }
+
+    /**
+     * The state as a string to keep, such as to continue the flow after the app was ended. Pass it to
+     * [Authflow.restore] of the container that created the state. It holds the code verifier of the flow: do not log
+     * or send it.
+     */
+    fun serialize(): String {
+        return serializeAuthflowState(rawResult, context.containerName, context.createdFlowType, context.codeVerifier)
+    }
+}
+
+/** The server deletes a finished flow, so asking it again is a mistake. */
+private fun AuthflowState.requireNotFinished() {
+    if (this is AuthflowFinishedState) {
+        throw AuthgearException("The flow has finished. Pass the state to finishLogin() or another finish method.")
+    }
+}
+
+private suspend fun AuthflowState.post(path: String, body: String): AuthflowState {
+    val text = context.api.post(path, body)
+    return decodeAuthflowState(decodeAuthflowResult(text), context)
+}
+
+internal suspend fun AuthflowState.runInput(input: AuthflowInput): AuthflowState {
+    requireNotFinished()
+    return post(AUTHFLOW_INPUT_PATH, authflowInputBody(stateToken, input, null))
+}
+
+internal suspend fun AuthflowState.runBatchInput(inputs: List<AuthflowInput>): AuthflowState {
+    requireNotFinished()
+    return post(AUTHFLOW_INPUT_PATH, authflowInputBody(stateToken, null, inputs))
+}
+
+internal suspend fun AuthflowState.runRefresh(): AuthflowState {
+    requireNotFinished()
+    return post(AUTHFLOW_STATE_PATH, authflowStateTokenBody(stateToken))
 }
 
 /** A login link step. Wait for the user to open the link with `waitForApproval`. */
