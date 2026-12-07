@@ -202,6 +202,39 @@ internal class OAuthRepoHttp(
         HTTPClientHelper.throwErrorIfNeeded(response.statusCode, responseString)
     }
 
+    override fun pushedAuthorizationRequest(body: Map<String, String>): PushedAuthorizationResponse {
+        // The endpoint is not in the discovery document, so it is built like the other API URLs.
+        val response = fetchWithDPoP(
+            uri = buildApiUrl("/oauth2/par"),
+            method = "POST",
+            headers = mutableMapOf(
+                "content-type" to mutableListOf("application/x-www-form-urlencoded")
+            ),
+            requestBodyBytes = body.toFormData().toByteArray(UTF_8)
+        )
+        val responseString = response.body.use {
+            String(it.readBytes(), UTF_8)
+        }
+        HTTPClientHelper.throwErrorIfNeeded(response.statusCode, responseString)
+        return HTTPClientHelper.json.decodeFromString(responseString)
+    }
+
+    override fun authflowRequest(path: String, body: String): String {
+        val response = fetchWithDPoP(
+            uri = buildApiUrl(path),
+            method = "POST",
+            headers = mutableMapOf(
+                "content-type" to mutableListOf("application/json")
+            ),
+            requestBodyBytes = body.toByteArray(UTF_8)
+        )
+        val responseString = response.body.use {
+            String(it.readBytes(), UTF_8)
+        }
+        HTTPClientHelper.throwErrorIfNeeded(response.statusCode, responseString)
+        return responseString
+    }
+
     private fun fetchWithDPoP(
         uri: URI,
         method: String,
