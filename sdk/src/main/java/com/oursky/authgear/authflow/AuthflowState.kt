@@ -4,6 +4,8 @@ import android.os.Handler
 import android.os.Looper
 import androidx.annotation.MainThread
 import com.oursky.authgear.AuthgearException
+import com.oursky.authgear.CancelException
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import java.net.URI
 
@@ -105,7 +107,39 @@ class AuthflowLoginLinkState internal constructor(
     context: AuthflowStateContext,
     val data: AuthflowVerifyOobOtpData,
     internal val websocketUri: URI
-) : AuthflowState(stateToken, type, name, action, rawResult, context)
+) : AuthflowState(stateToken, type, name, action, rawResult, context) {
+    /**
+     * Waits until the user opens the login link, on this or another device, and passes the next state to the listener.
+     *
+     * It listens to the server through a websocket, and reconnects after one second when an open connection is lost,
+     * such as when the app was in the background. It fails when the connection cannot be opened, or a request fails,
+     * such as when the device is offline or the flow has expired; call it again to keep waiting. The websocket does
+     * not use the `HTTPClient` of the container, so a custom one does not apply to it.
+     *
+     * Cancel the returned handle to stop waiting: `onFailed` then gets a [com.oursky.authgear.CancelException], unless
+     * the approval was already being checked, which passes the next state as usual.
+     *
+     * @param listener Called with the next state, or with the failure.
+     * @param handler The handler of the thread on which the listener is called.
+     * @see [AuthflowLoginLinkState.waitForApproval] as a suspend function.
+     */
+    @MainThread
+    @JvmOverloads
+    fun waitForApproval(listener: OnAuthflowStateListener, handler: Handler = Handler(Looper.getMainLooper())): AuthflowCancellable {
+        val job = context.scope.launchAuthflow(
+            handler,
+            { runWaitForApproval() },
+            listener::onSuccess,
+            { listener.onFailed(authflowListenerError(it)) }
+        )
+        return AuthflowCancellable(job)
+    }
+}
+
+/** The error the listener of a cancellable call gets: a cancel is the SDK's [CancelException], as for every cancelled call. */
+internal fun authflowListenerError(throwable: Throwable): Throwable {
+    return if (throwable is CancellationException) CancelException(throwable) else throwable
+}
 
 /** A flow that finished with a code. Pass it to the finish method of the flow. */
 class AuthflowFinishedState internal constructor(

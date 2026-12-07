@@ -12,6 +12,8 @@ import kotlinx.serialization.json.put
 internal const val AUTHFLOW_CREATE_PATH = "/api/v1/authentication_flows"
 internal const val AUTHFLOW_INPUT_PATH = "/api/v1/authentication_flows/states/input"
 internal const val AUTHFLOW_STATE_PATH = "/api/v1/authentication_flows/states"
+internal const val AUTHFLOW_LOGIN_LINK_INSPECT_PATH = "/api/v1/login_link/inspect"
+internal const val AUTHFLOW_LOGIN_LINK_APPROVE_PATH = "/api/v1/login_link/approve"
 
 // The bodies of the requests of the Authentication Flow API and the PAR endpoint. They are built here, in pure
 // functions, so that tests pin the exact bodies the server receives.
@@ -104,6 +106,11 @@ internal fun authflowInputBody(stateToken: String?, input: AuthflowInput?, batch
             put("batch_input", JsonArray(batchInput.map { it.json }))
         }
     }.toString()
+}
+
+/** The body of the inspect and approve requests of a login link. */
+internal fun authflowLoginLinkCodeBody(code: String): String {
+    return buildJsonObject { put("code", code) }.toString()
 }
 
 /** The body of `POST /api/v1/authentication_flows/states`. */
