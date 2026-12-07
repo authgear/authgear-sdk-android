@@ -85,7 +85,7 @@ final class NativeAuthEmailLinkFlow implements NativeAuthFlow {
                 + "\n\nOr approve it in this app: copy the link from the email, and paste it here.";
         NativeAuthButton waitButton = waiting != null
                 ? new NativeAuthButton("Stop waiting", this::stopWaitingAndShow)
-                : new NativeAuthButton("Wait again", () -> wait(linkState));
+                : new NativeAuthButton("Wait again", () -> startWaiting(linkState));
         screen.showForm(message, new NativeAuthField[]{NativeAuthField.link()}, "Approve",
                 values -> approvePastedLink(values[0]),
                 waitButton, new NativeAuthButton("Resend", this::resend));
@@ -121,11 +121,11 @@ final class NativeAuthEmailLinkFlow implements NativeAuthFlow {
             throw new NativeAuthUnexpectedStepException(
                     "Expected a login link. Check that authgear.yaml has email_otp_mode: login_link, as in NativeAuthActivity.java.");
         }
-        wait((AuthflowLoginLinkState) sent);
+        startWaiting((AuthflowLoginLinkState) sent);
     }
 
     /** Waits with a handle of its own, so the screen stays usable to resend or approve a pasted link. */
-    private void wait(AuthflowLoginLinkState sent) {
+    private void startWaiting(AuthflowLoginLinkState sent) {
         if (!visible) {
             return;
         }
@@ -193,7 +193,7 @@ final class NativeAuthEmailLinkFlow implements NativeAuthFlow {
             if (!(resent instanceof AuthflowLoginLinkState)) {
                 throw new NativeAuthUnexpectedStepException("Expected a login link after resending.");
             }
-            wait((AuthflowLoginLinkState) resent);
+            startWaiting((AuthflowLoginLinkState) resent);
         }), screen.handler());
     }
 

@@ -44,6 +44,11 @@ public class NativeAuthFlowActivity extends AppCompatActivity implements NativeA
         form = findViewById(R.id.form);
         progress = findViewById(R.id.progress);
 
+        // After the process died, Android restores this screen alone, and the container of the main screen is gone.
+        if (MainApplication.getAuthgear() == null) {
+            finish();
+            return;
+        }
         NativeAuthFlowKind kind = NativeAuthFlowKind.valueOf(getIntent().getStringExtra(EXTRA_FLOW));
         setTitle(kind.group + ": " + kind.title);
         // A rotation does not recreate this activity (see the manifest), so the flow lives as long as the screen.
@@ -54,7 +59,9 @@ public class NativeAuthFlowActivity extends AppCompatActivity implements NativeA
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        flow.stop();
+        if (flow != null) {
+            flow.stop();
+        }
     }
 
     @Override
@@ -155,7 +162,8 @@ public class NativeAuthFlowActivity extends AppCompatActivity implements NativeA
 
     @Override
     public void showError(Throwable throwable) {
-        if (NativeAuthSupport.isCancel(throwable)) {
+        // A call that ends after the user left the screen has no window to show the error in.
+        if (NativeAuthSupport.isCancel(throwable) || isFinishing() || isDestroyed()) {
             return;
         }
         new AlertDialog.Builder(this)
@@ -174,6 +182,9 @@ public class NativeAuthFlowActivity extends AppCompatActivity implements NativeA
 
     @Override
     public void finishWithMessage(String message) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
         new AlertDialog.Builder(this)
                 .setMessage(message)
                 .setPositiveButton("OK", (dialog, which) -> finish())
