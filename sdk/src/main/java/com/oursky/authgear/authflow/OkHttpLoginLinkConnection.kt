@@ -12,14 +12,33 @@ import java.net.URI
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** How often the websocket pings the server, which answers with a pong. */
+internal const val AUTHFLOW_WEBSOCKET_PING_INTERVAL_SECONDS = 10L
+
+/** How long the handshake of the websocket may take before the wait fails. */
+internal const val AUTHFLOW_WEBSOCKET_HANDSHAKE_TIMEOUT_SECONDS = 10L
+
 /**
  * The client of the login link websocket. The platform has no websocket client, and the `HTTPClient` of the container
- * cannot open one, so a custom `HTTPClient` does not apply here. There is no read timeout, because the connection is
- * quiet until the link is approved, and the server closes it when idle.
+ * cannot open one, so a custom `HTTPClient` does not apply here.
+ *
+ * The connection is quiet until the link is approved, so it has no read timeout. A connection can die without either
+ * side being told, such as when the device switches networks, so the client pings the server and fails the connection
+ * when a pong does not arrive in time, which the wait handles as a lost connection. The call timeout bounds the
+ * handshake: it does not apply once the websocket is open.
  */
-internal val authflowWebSocketClient: OkHttpClient by lazy {
-    OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build()
+internal fun newAuthflowWebSocketClient(
+    pingIntervalSeconds: Long = AUTHFLOW_WEBSOCKET_PING_INTERVAL_SECONDS,
+    handshakeTimeoutSeconds: Long = AUTHFLOW_WEBSOCKET_HANDSHAKE_TIMEOUT_SECONDS
+): OkHttpClient {
+    return OkHttpClient.Builder()
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .callTimeout(handshakeTimeoutSeconds, TimeUnit.SECONDS)
+        .pingInterval(pingIntervalSeconds, TimeUnit.SECONDS)
+        .build()
 }
+
+internal val authflowWebSocketClient: OkHttpClient by lazy { newAuthflowWebSocketClient() }
 
 /** The websocket of a login link, which reports a lost connection to [receive] after the messages it already has. */
 internal class OkHttpLoginLinkConnection(client: OkHttpClient, uri: URI) : AuthflowLoginLinkConnection {

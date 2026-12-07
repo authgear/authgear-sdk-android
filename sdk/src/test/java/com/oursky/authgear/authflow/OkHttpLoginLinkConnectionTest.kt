@@ -139,6 +139,49 @@ class OkHttpLoginLinkConnectionTest {
     }
 
     @Test
+    fun theClientPingsEveryTenSecondsAndBoundsTheHandshake() {
+        val client = authflowWebSocketClient
+        assertEquals(10_000, client.pingIntervalMillis)
+        assertEquals(10_000, client.callTimeoutMillis)
+        // No read timeout: the connection is quiet until the link is approved.
+        assertEquals(0, client.readTimeoutMillis)
+    }
+
+    @Test
+    fun aQuietConnectionStaysOpenAndAnswersPingsLongerThanTheHandshakeTimeout() = within {
+        // Ping every second and a call timeout of 1 s: the connection must outlive both, because the server answers
+        // each ping and the call timeout only bounds the handshake.
+        val client = newAuthflowWebSocketClient(pingIntervalSeconds = 1, handshakeTimeoutSeconds = 1)
+        val sender = serverSide { }
+        val c = OkHttpLoginLinkConnection(client, URI("ws://localhost:${server.port}/"))
+        try {
+            c.open()
+            kotlinx.coroutines.delay(3_000)
+            sender.await().send("after the quiet time")
+            assertEquals("after the quiet time", c.receive())
+        } finally {
+            c.close()
+        }
+    }
+
+    @Test
+    fun aServerThatNeverAnswersTheHandshakeFailsOpenAfterTheHandshakeTimeout() = within {
+        server.enqueue(MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE))
+        val client = newAuthflowWebSocketClient(pingIntervalSeconds = 1, handshakeTimeoutSeconds = 1)
+        val c = OkHttpLoginLinkConnection(client, URI("ws://localhost:${server.port}/"))
+        val started = System.nanoTime()
+        try {
+            c.open()
+            fail()
+        } catch (e: IOException) {
+            val seconds = (System.nanoTime() - started) / 1_000_000_000.0
+            assertTrue("failed after $seconds s", seconds < 5)
+        } finally {
+            c.close()
+        }
+    }
+
+    @Test
     fun closeEndsAPendingReceiveAndASecondCloseIsHarmless() = within {
         serverSide { }
         val c = connect()
