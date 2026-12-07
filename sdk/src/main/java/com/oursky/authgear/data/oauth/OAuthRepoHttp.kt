@@ -64,27 +64,7 @@ internal class OAuthRepoHttp(
 
     override fun oidcTokenRequest(request: OidcTokenRequest): OidcTokenResponse {
         val config = getOidcConfiguration()
-        val body = mutableMapOf<String, String>()
-        body["grant_type"] = request.grantType.raw
-        body["client_id"] = request.clientId
-        request.xDeviceInfo?.let { body["x_device_info"] = it }
-        request.redirectUri?.let { body["redirect_uri"] = it }
-        request.code?.let { body["code"] = it }
-        request.codeVerifier?.let { body["code_verifier"] = it }
-        request.refreshToken?.let { body["refresh_token"] = it }
-        request.jwt?.let { body["jwt"] = it }
-        request.xApp2AppDeviceKeyJwt?.let { body["x_app2app_device_key_jwt"] = it }
-        request.codeChallenge?.let { body["code_challenge"] = it }
-        request.codeChallengeMethod?.let { body["code_challenge_method"] = it }
-        request.deviceSecret?.let { body["device_secret"] = it }
-        request.requestedTokenType?.let { body["requested_token_type"] = it.raw }
-        request.audience?.let { body["audience"] = it }
-        request.subjectTokenType?.let { body["subject_token_type"] = it.raw }
-        request.subjectToken?.let { body["subject_token"] = it }
-        request.actorTokenType?.let { body["actor_token_type"] = it.raw }
-        request.actorToken?.let { body["actor_token"] = it }
-        request.scope?.let { body["scope"] = it.joinToString(" ") }
-        request.resource?.let { body["resource"] = it }
+        val body = request.toFormBody()
         val headers = mutableMapOf(
             "content-type" to mutableListOf("application/x-www-form-urlencoded")
         )
