@@ -8,8 +8,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- The Authflow API, reached as `Authgear.authflow`, runs an Authentication Flow with your own UI instead of AuthUI. It needs a server that supports `POST /oauth2/par`, and a first-party OAuth client. `Authflow` has `login`, `signup`, `signupLogin`, `reauth`, `promote`, `accountRecovery`, `accountRecoveryWithLink`, `finishLogin`, `finishSignup`, `finishSignupLogin`, `finishReauth`, `finishPromote`, `restore`, `inspectLoginLink` and `approveLoginLink`. `AuthflowState` has `input`, `batchInput`, `refresh` and `serialize`, and `AuthflowLoginLinkState` has `waitForApproval`. Each async method has a listener form and a `suspend` extension.
-- `com.squareup.okhttp3:okhttp` 4.12.0 is a new dependency, used for the websocket of `AuthflowLoginLinkState.waitForApproval`. A custom `HTTPClient` does not apply to that websocket.
+- Authflow API support, which runs an Authentication Flow with your own UI. It needs a server that supports `POST /oauth2/par`, and a first-party OAuth client. Including:
+  - `Authgear.authflow`
+  - `Authflow.login()`
+  - `Authflow.signup()`
+  - `Authflow.signupLogin()`
+  - `Authflow.reauth()`
+  - `Authflow.promote()`
+  - `Authflow.accountRecovery()`
+  - `Authflow.accountRecoveryWithLink()`
+  - `Authflow.finishLogin()`
+  - `Authflow.finishSignup()`
+  - `Authflow.finishSignupLogin()`
+  - `Authflow.finishReauth()`
+  - `Authflow.finishPromote()`
+  - `Authflow.restore()`
+  - `Authflow.inspectLoginLink()`
+  - `Authflow.approveLoginLink()`
+  - `AuthflowState.input()`
+  - `AuthflowState.batchInput()`
+  - `AuthflowState.refresh()`
+  - `AuthflowState.serialize()`
+  - `AuthflowLoginLinkState.waitForApproval()`
+- Added dependency:
+  - `com.squareup.okhttp3:okhttp` 4.12.0
 
 ### Fixed
 
