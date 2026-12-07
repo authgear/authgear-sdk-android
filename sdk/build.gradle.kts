@@ -66,9 +66,12 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.2.0")
     implementation("androidx.biometric:biometric:1.2.0-alpha03")
     implementation("androidx.biometric:biometric-ktx:1.2.0-alpha03")
+    // The websocket of a login link. The platform has no websocket client, and HTTPClient cannot open one.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     testImplementation("junit:junit:4.12")
     // The org.json of the Android jar is a stub on the JVM, and the Authflow types hand raw JSON to the app as JSONObject.
     testImplementation("org.json:json:20240303")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     androidTestImplementation("androidx.test.ext:junit:1.1.2")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.3.0")
 }

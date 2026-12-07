@@ -231,6 +231,44 @@ class Authflow internal constructor(private val authgear: Authgear) {
     }
 
     /**
+     * Checks that a login link can be approved, without approving it. It is what an approval page does first, so an
+     * invalid link fails before anything is approved. It needs no flow on this device. It fails with
+     * [AuthflowInvalidLinkException] when the link has no `code`, and with a [com.oursky.authgear.ServerException]
+     * when the server rejects it, such as for an invalid or a rate limited code.
+     *
+     * @param link The URL the email or SMS links to, such as the data of the intent that opened the app.
+     * @see [Authflow.inspectLoginLink] as a suspend function.
+     */
+    @MainThread
+    @JvmOverloads
+    fun inspectLoginLink(link: Uri, listener: OnLoginLinkListener, handler: Handler = Handler(Looper.getMainLooper())) {
+        authgear.scope.launchAuthflow(
+            handler,
+            { inspectOrApprove(AUTHFLOW_LOGIN_LINK_INSPECT_PATH, link) },
+            { listener.onSuccess() },
+            listener::onFailed
+        )
+    }
+
+    /**
+     * Approves a login link, which lets the wait for it, on this or another device, go on. It needs no flow on this
+     * device. It fails like [inspectLoginLink].
+     *
+     * @param link The URL the email or SMS links to, such as the data of the intent that opened the app.
+     * @see [Authflow.approveLoginLink] as a suspend function.
+     */
+    @MainThread
+    @JvmOverloads
+    fun approveLoginLink(link: Uri, listener: OnLoginLinkListener, handler: Handler = Handler(Looper.getMainLooper())) {
+        authgear.scope.launchAuthflow(
+            handler,
+            { inspectOrApprove(AUTHFLOW_LOGIN_LINK_APPROVE_PATH, link) },
+            { listener.onSuccess() },
+            listener::onFailed
+        )
+    }
+
+    /**
      * Resumes a flow saved with [AuthflowState.serialize], such as after the app was ended. It makes no request.
      *
      * It throws [AuthflowInvalidSerializedStateException] when the string cannot be read, for example one saved by
@@ -342,6 +380,15 @@ class Authflow internal constructor(private val authgear: Authgear) {
             val input = AuthflowInput(mapOf("account_recovery_code" to code))
             val text = core.oauthRepo.authflowRequest(AUTHFLOW_INPUT_PATH, authflowInputBody(null, input, null))
             decodeAuthflowState(decodeAuthflowResult(text), newContext(AuthflowType.ACCOUNT_RECOVERY, null))
+        }
+    }
+
+    internal suspend fun inspectOrApprove(path: String, link: Uri) {
+        val code = authflowLinkCode(link.toString()) ?: throw AuthflowInvalidLinkException()
+        withContext(Dispatchers.IO) {
+            core.requireIsInitialized()
+            // A success body, `{"result": {}}`, has nothing to read.
+            core.oauthRepo.authflowRequest(path, authflowLoginLinkCodeBody(code))
         }
     }
 

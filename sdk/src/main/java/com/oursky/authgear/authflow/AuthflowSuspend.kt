@@ -88,6 +88,26 @@ suspend fun Authflow.finishReauth(state: AuthflowFinishedState): UserInfo {
     return finish(state, AuthflowType.REAUTH, "finishReauth()")
 }
 
+/**
+ * Waits until the user opens the login link, and returns the next state. When the coroutine is cancelled it throws a
+ * `CancellationException`, unless the approval was already being checked, which returns the next state as usual.
+ *
+ * @see [AuthflowLoginLinkState.waitForApproval]
+ */
+suspend fun AuthflowLoginLinkState.waitForApproval(): AuthflowState {
+    return runWaitForApproval()
+}
+
+/** @see [Authflow.inspectLoginLink] */
+suspend fun Authflow.inspectLoginLink(link: Uri) {
+    inspectOrApprove(AUTHFLOW_LOGIN_LINK_INSPECT_PATH, link)
+}
+
+/** @see [Authflow.approveLoginLink] */
+suspend fun Authflow.approveLoginLink(link: Uri) {
+    inspectOrApprove(AUTHFLOW_LOGIN_LINK_APPROVE_PATH, link)
+}
+
 /** @see [AuthflowState.input] */
 suspend fun AuthflowState.input(input: AuthflowInput): AuthflowState {
     return runInput(input)
