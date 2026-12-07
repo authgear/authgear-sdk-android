@@ -43,6 +43,8 @@ A change is breaking when an app that builds and works today can fail to build, 
 - a changed default, or stricter validation of input that was accepted
 - a removed install method or distribution channel apps use (an artifact no longer published, a repository the SDK no longer ships to)
 
+**An open enum may gain entries.** An `enum class` documented as open, with an `UNKNOWN` entry that stands for any value the SDK does not know, may gain entries in a minor release, so a new entry on it goes under `### Added`. Its KDoc says that apps must keep an `else` branch. The same holds for an `abstract class` documented as open, which may gain subclasses.
+
 **Raised minimum versions** (`compileSdk`, Android API level, Kotlin, JDK) can go under `### Changed` in a minor release when raising them is common practice, as when an AndroidX dependency requires a newer `compileSdk`. Give the new value and why apps must follow. Use `### Breaking` only when the raise is unusual for the ecosystem.
 
 Put each breaking change under `### Breaking`, and not also under another category (a removed install method is not `Removed`). Say what to do: "implementations that override it must be updated". A breaking entry means the next release is a major version. Prefer deprecating with `@Deprecated` and a replacement first, and record that under `Deprecated`.

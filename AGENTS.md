@@ -40,6 +40,7 @@ This repository is the Authgear SDK for Android (Kotlin, published as `com.authg
 - Reuse skills for repeatable workflows.
 - Run `./gradlew :sdk:testDebugUnitTest` after every change to the SDK or its tests, starting with `--tests '<the test class you touched>'`.
 - If you change code, run the narrowest relevant compile or test task first (e.g. `./gradlew :sdk:compileReleaseKotlin`, or `./gradlew :sdk:testDebugUnitTest --tests '...'`), then what CI runs. A change is done only when every CI check that the change affects passes locally.
+- A mistake the developer must fix in their code, such as passing a value a method cannot accept, fails with `AuthgearException`, whose message says what is wrong and how to fix it (as `requireIsInitialized` and "Call refreshIDToken first" do). Add an exception class only for a condition the app can catch at runtime and handle.
 - Never silently drop an exception. Pick one of three on purpose:
   - **The call should fail:** throw, or pass it to the listener's failure callback on the caller's `Handler`.
   - **The call should carry on:** log it with `Log.w(LOGTAG, "...", e)` and continue.
@@ -58,7 +59,7 @@ Integration code is whatever builds or reads what crosses a boundary: the author
 
 ### SDK rules
 
-- **The public API is a contract.** Everything not marked `internal` or `private` in `com.oursky.authgear` (and `sdk-okhttp`) ships to apps. Make new helpers `internal`. Additive changes are minor releases; removing, renaming or changing a public signature (including adding a method to a public interface that apps implement) is breaking and needs a major version and a CHANGELOG entry under `### Breaking`. Prefer `@Deprecated` with a replacement over removal.
+- **The public API is a contract.** Everything not marked `internal` or `private` in `com.oursky.authgear` (and `sdk-okhttp`) ships to apps. Make new helpers `internal`. Additive changes are minor releases; removing, renaming or changing a public signature (including adding a method to a public interface that apps implement) is breaking and needs a major version and a CHANGELOG entry under `### Breaking`. Prefer `@Deprecated` with a replacement over removal. One exception: an `enum class` documented as open, with an `UNKNOWN` entry, may gain entries in a minor release. Its KDoc says so, and that apps must keep an `else` branch; a value an older SDK decoded as `UNKNOWN` may arrive as the new entry after an upgrade. The same holds for an `abstract class` documented as open, such as `AuthflowData`, which may gain subclasses.
 - **Java callers are first-class.** The example app is Java. Public functions with default arguments carry `@JvmOverloads`, and options classes are `data class … @JvmOverloads constructor(…)`. Add new optional parameters at the **end** so existing positional and Java calls keep compiling.
 - **Every async method has two forms:** a `@MainThread` method taking a listener and a `Handler` (defaulting to the main looper) that runs the work off the main thread and posts the result through that handler, and a `suspend fun Authgear.xxx` extension. Add both, with KDoc on the listener form and `@see` on the extension, and the same annotations (`@ExperimentalAuthgearApi`, `@RequiresApi`) on both.
 - **Experimental API** is marked `@ExperimentalAuthgearApi` (opt-in); it may change without a major bump.
