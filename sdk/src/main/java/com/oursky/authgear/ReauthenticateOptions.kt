@@ -44,16 +44,28 @@ data class ReauthenticateOptions @JvmOverloads constructor(
      * OAuth provider alias
      */
     var oauthProviderAlias: String? = null
-)
+) {
+    companion object {
+        // offline_access is not needed because we don't want a new refresh token to be generated
+        // device_sso and pre-authenticated-url is also not needed,
+        // because no new session should be generated so the scopes are not important.
+        internal fun getScopes(additionalScopes: List<String>? = null): List<String> {
+            val scopes = mutableListOf("openid", "https://authgear.com/scopes/full-access")
+            additionalScopes?.forEach {
+                if (!scopes.contains(it)) {
+                    scopes.add(it)
+                }
+            }
+            return scopes
+        }
+    }
+}
 
 internal fun ReauthenticateOptions.toRequest(idTokenHint: String, isSsoEnabled: Boolean): OidcAuthenticationRequest {
     return OidcAuthenticationRequest(
         redirectUri = this.redirectUri,
         responseType = "code",
-        // offline_access is not needed because we don't want a new refresh token to be generated
-        // device_sso and pre-authenticated-url is also not needed,
-        // because no new session should be generated so the scopes are not important.
-        scope = listOf("openid", "https://authgear.com/scopes/full-access"),
+        scope = ReauthenticateOptions.getScopes(),
         isSsoEnabled = isSsoEnabled,
         state = null,
         xState = this.xState,
