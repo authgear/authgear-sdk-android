@@ -70,7 +70,7 @@ Integration code is whatever builds or reads what crosses a boundary: the author
 - **Broadcasts stay inside the app:** result intents are restricted to the app's own package, and receivers are registered as not exported where the platform supports it.
 - **Platform parity.** Cross-SDK features (e.g. `resource`/`scopes`, the WebView bridge) are implemented in authgear-sdk-ios, authgear-sdk-js and authgear-sdk-flutter too; the Flutter plugin has its own Kotlin code for Android. When changing shared behaviour, match the server's spec, keep names and semantics aligned, and mention the sibling follow-up in the PR.
 - **Keep the example app compiling.** When public API changes, update `javasample`, and add example UI for new options where useful.
-- **CHANGELOG:** record every change an app can notice under `## Unreleased`, in the same commit as the change, following the `write-changelog` skill (when an entry is needed, what is breaking, wording, format). Describe the effect for app developers; do not include Linear refs (readers cannot open them). Internal refactors and example-app-only changes do not go there.
+- **CHANGELOG:** record every change an app can notice under `## Unreleased`, in the same commit as the change, following the `write-changelog` skill (when an entry is needed, what is breaking, wording, format). Describe the effect for app developers; do not include Linear refs (readers cannot open them). A new API made of many methods is one entry with a nested list of its public methods, and a new dependency is listed by name and version only (see `write-changelog`). Internal refactors and example-app-only changes do not go there.
 
 ## Skills
 

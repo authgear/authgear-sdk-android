@@ -30,7 +30,8 @@ Write for someone reading the file once, quickly, right before upgrading.
 - State only what changed. Never write that something did *not* change.
 - Leave out how the work was done or verified, internal class names, and commit or PR history.
 - No Linear refs (`ref DEV-XXXX`): readers cannot open them. Leave the file's header notes and released entries as they are.
-- A new dependency apps inherit: name it with its version (`group:artifact` X.Y.Z).
+- A new dependency apps inherit: name it with its version (`group:artifact` X.Y.Z). Do not say what the SDK uses it for.
+- A new API made of many methods, such as a new feature with its own entry point: one bullet that names the feature, then a nested list of its public methods and types, one per line, as `Type.method()`. Do not describe each one; the API reference does. Say only what an app must know before it can use them, such as a server version it needs.
 - A security-relevant option: say what it lets in and how to use it safely ("list only origins you control").
 - One bullet per line: never hard-wrap. Keep each bullet to a few sentences.
 
