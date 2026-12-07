@@ -37,3 +37,15 @@ internal fun resultJson(type: String, actionJson: String?, name: String = "defau
 internal fun decodeTestState(text: String, context: AuthflowStateContext = testContext()): AuthflowState {
     return decodeAuthflowState(parseObject(text), context)
 }
+
+/** Reads a query or a form body as Go's url.ParseQuery does: a + is a space, then %XX is decoded. */
+internal fun serverParseQuery(query: String): Map<String, String> {
+    val result = LinkedHashMap<String, String>()
+    for (pair in query.split("&")) {
+        val i = pair.indexOf('=')
+        val key = java.net.URLDecoder.decode(pair.substring(0, i), "UTF-8")
+        val value = java.net.URLDecoder.decode(pair.substring(i + 1), "UTF-8")
+        result.putIfAbsent(key, value)
+    }
+    return result
+}
