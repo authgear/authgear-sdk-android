@@ -72,7 +72,7 @@ class AuthflowRunTest {
         // The decoder never makes a finished account recovery flow an AuthflowFinishedState, so build one by hand.
         val login = finished(AuthflowType.LOGIN)
         val recovery = AuthflowFinishedState(
-            login.stateToken, login.type, login.name, login.action, login.rawResult,
+            login.stateToken, login.type, login.rawType, login.name, login.action, login.rawResult,
             testContext(flowType = AuthflowType.ACCOUNT_RECOVERY, codeVerifier = null), "code-1"
         )
         assertEquals(

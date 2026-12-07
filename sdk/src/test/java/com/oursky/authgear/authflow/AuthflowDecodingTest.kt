@@ -30,6 +30,10 @@ class AuthflowDecodingTest {
         val s = decodeAuthflowState(decodeAuthflowResult(body), testContext())
         assertEquals("authflowstate_abc", s.stateToken)
         assertEquals(AuthflowType.LOGIN, s.type)
+        assertEquals("login", s.rawType)
+        assertEquals("authenticate", s.action.rawType)
+        assertEquals("primary_password", s.action.rawAuthentication)
+        assertNull(s.action.rawIdentification)
         assertEquals("default", s.name)
         assertEquals(AuthflowActionType.AUTHENTICATE, s.action.type)
         assertEquals(AuthflowAuthentication.PRIMARY_PASSWORD, s.action.authentication)
@@ -544,6 +548,11 @@ class AuthflowDecodingTest {
         val data = s.action.data as AuthflowUnknownData
         assertEquals("new_data", data.type)
         assertEquals("new_data", s.action.rawData.getString("type"))
+        // The raw values of an unknown type, action, identification and authentication are kept.
+        assertEquals("new_flow", s.rawType)
+        assertEquals("new_step", s.action.rawType)
+        assertEquals("new_id", s.action.rawIdentification)
+        assertEquals("new_authn", s.action.rawAuthentication)
         assertEquals(1, s.action.rawData.getInt("a"))
         assertEquals("d", s.action.rawData.getJSONObject("b").getString("c"))
     }
@@ -583,6 +592,9 @@ class AuthflowDecodingTest {
     fun actionAbsent() {
         val s = decodeTestState("""{"state_token":"t","type":"login","name":"default"}""")
         assertEquals(AuthflowActionType.UNKNOWN, s.action.type)
+        assertEquals("", s.action.rawType)
+        assertNull(s.action.rawIdentification)
+        assertNull(s.action.rawAuthentication)
         assertNull(s.action.identification)
         assertNull(s.action.authentication)
         assertSame(AuthflowEmptyData, s.action.data)
@@ -593,6 +605,7 @@ class AuthflowDecodingTest {
     fun typeAndNameAbsent() {
         val s = decodeTestState("""{"state_token":"t","action":{"type":"identify","data":{}}}""")
         assertEquals(AuthflowType.UNKNOWN, s.type)
+        assertEquals("", s.rawType)
         assertEquals("", s.name)
         assertSame(AuthflowEmptyData, s.action.data)
     }

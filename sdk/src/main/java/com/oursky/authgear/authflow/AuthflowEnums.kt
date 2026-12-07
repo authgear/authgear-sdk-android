@@ -1,7 +1,8 @@
 package com.oursky.authgear.authflow
 
 // Each enum below is open: it has an UNKNOWN entry for a value the SDK does not know, and a later SDK may add
-// entries in a minor release. The raw string of an unknown value stays in AuthflowAction.rawData.
+// entries in a minor release. The raw string of an unknown value is in AuthflowState.rawType, AuthflowAction.rawType,
+// rawIdentification and rawAuthentication, and for a value inside the data of a step, in AuthflowAction.rawData.
 
 /**
  * The type of an Authentication Flow.
