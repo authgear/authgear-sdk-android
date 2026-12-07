@@ -28,7 +28,8 @@ internal fun decodeAuthflowResult(body: String): JsonObject {
 
 internal fun decodeAuthflowState(result: JsonObject, context: AuthflowStateContext): AuthflowState {
     val stateToken = result.authflowRequiredString("state_token")
-    val type = AuthflowType.fromRaw(result.authflowString("type"))
+    val rawType = result.authflowString("type") ?: ""
+    val type = AuthflowType.fromRaw(rawType)
     val name = result.authflowString("name") ?: ""
     val action = decodeAuthflowAction(result.authflowObject("action"))
 
@@ -36,7 +37,7 @@ internal fun decodeAuthflowState(result: JsonObject, context: AuthflowStateConte
     // Account recovery issues no code, so a finished account recovery flow stays a plain state.
     if (data is AuthflowFinishedData && context.createdFlowType != AuthflowType.ACCOUNT_RECOVERY) {
         val code = data.code ?: authflowInvalidResponse("a finished flow has no code")
-        return AuthflowFinishedState(stateToken, type, name, action, result, context, code)
+        return AuthflowFinishedState(stateToken, type, rawType, name, action, result, context, code)
     }
     if (data is AuthflowVerifyOobOtpData && data.otpForm == AuthflowOtpForm.LINK && data.websocketUrl != null) {
         val uri = try {
@@ -44,23 +45,29 @@ internal fun decodeAuthflowState(result: JsonObject, context: AuthflowStateConte
         } catch (e: URISyntaxException) {
             authflowInvalidResponse("invalid websocket_url")
         }
-        return AuthflowLoginLinkState(stateToken, type, name, action, result, context, data, uri)
+        return AuthflowLoginLinkState(stateToken, type, rawType, name, action, result, context, data, uri)
     }
-    return AuthflowState(stateToken, type, name, action, result, context)
+    return AuthflowState(stateToken, type, rawType, name, action, result, context)
 }
 
 /** `action` is absent when the server's input pointer is the flow root. */
 private fun decodeAuthflowAction(action: JsonObject?): AuthflowAction {
     if (action == null) {
-        return AuthflowAction(AuthflowActionType.UNKNOWN, null, null, AuthflowEmptyData, JsonObject(emptyMap()))
+        return AuthflowAction(AuthflowActionType.UNKNOWN, null, null, AuthflowEmptyData, "", null, null, JsonObject(emptyMap()))
     }
-    val type = AuthflowActionType.fromRaw(action.authflowString("type"))
+    val rawType = action.authflowString("type") ?: ""
+    val type = AuthflowActionType.fromRaw(rawType)
+    val rawIdentification = action.authflowString("identification")
+    val rawAuthentication = action.authflowString("authentication")
     val rawData = action.authflowObject("data") ?: JsonObject(emptyMap())
     return AuthflowAction(
         type = type,
-        identification = action.authflowString("identification")?.let { AuthflowIdentification.fromRaw(it) },
-        authentication = action.authflowString("authentication")?.let { AuthflowAuthentication.fromRaw(it) },
+        identification = rawIdentification?.let { AuthflowIdentification.fromRaw(it) },
+        authentication = rawAuthentication?.let { AuthflowAuthentication.fromRaw(it) },
         data = decodeAuthflowData(type, rawData),
+        rawType = rawType,
+        rawIdentification = rawIdentification,
+        rawAuthentication = rawAuthentication,
         rawDataJson = rawData
     )
 }

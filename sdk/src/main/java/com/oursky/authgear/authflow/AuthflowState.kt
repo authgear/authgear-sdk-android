@@ -15,6 +15,8 @@ import java.net.URI
 open class AuthflowState internal constructor(
     val stateToken: String,
     val type: AuthflowType,
+    /** The `type` as the server sent it, so an app can read the value of an [AuthflowType.UNKNOWN]. */
+    val rawType: String,
     val name: String,
     val action: AuthflowAction,
     /** The server's `result`, kept for `serialize()`. */
@@ -27,7 +29,9 @@ open class AuthflowState internal constructor(
     /**
      * Passes the input of the user to the flow, and returns the next state. It fails with a [com.oursky.authgear.ServerException]
      * when the server rejects the input, such as a wrong password; the state is unchanged, so the user can try again.
-     * It fails with an [AuthgearException] when the flow has finished: pass an [AuthflowFinishedState] to the finish method.
+     * It fails with an [AuthgearException] when the state is an [AuthflowFinishedState], whose flow the server has
+     * deleted: pass it to the finish method instead. The finished state of an account recovery flow has no finish
+     * method, and is not an [AuthflowFinishedState].
      *
      * @param input The input, such as `AuthflowInput(mapOf("identification" to "email", "login_id" to "user@example.com"))`.
      * @param listener Called with the next state.
@@ -62,8 +66,9 @@ open class AuthflowState internal constructor(
 
     /**
      * The state as a string to keep, such as to continue the flow after the app was ended. Pass it to
-     * [Authflow.restore] of the container that created the state. It holds the code verifier of the flow: do not log
-     * or send it.
+     * [Authflow.restore] of the container that created the state. It holds the code verifier of the flow, and a
+     * finished state also holds its code: do not log or send it, keep it only in encrypted storage, and do not keep
+     * a finished state.
      */
     fun serialize(): String {
         return serializeAuthflowState(rawResult, context.containerName, context.createdFlowType, context.codeVerifier)
@@ -101,13 +106,14 @@ internal suspend fun AuthflowState.runRefresh(): AuthflowState {
 class AuthflowLoginLinkState internal constructor(
     stateToken: String,
     type: AuthflowType,
+    rawType: String,
     name: String,
     action: AuthflowAction,
     rawResult: JsonObject,
     context: AuthflowStateContext,
     val data: AuthflowVerifyOobOtpData,
     internal val websocketUri: URI
-) : AuthflowState(stateToken, type, name, action, rawResult, context) {
+) : AuthflowState(stateToken, type, rawType, name, action, rawResult, context) {
     /**
      * Waits until the user opens the login link, on this or another device, and passes the next state to the listener.
      *
@@ -145,9 +151,10 @@ internal fun authflowListenerError(throwable: Throwable): Throwable {
 class AuthflowFinishedState internal constructor(
     stateToken: String,
     type: AuthflowType,
+    rawType: String,
     name: String,
     action: AuthflowAction,
     rawResult: JsonObject,
     context: AuthflowStateContext,
     internal val code: String
-) : AuthflowState(stateToken, type, name, action, rawResult, context)
+) : AuthflowState(stateToken, type, rawType, name, action, rawResult, context)

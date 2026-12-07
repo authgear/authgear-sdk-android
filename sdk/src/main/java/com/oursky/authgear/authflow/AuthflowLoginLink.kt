@@ -1,5 +1,6 @@
 package com.oursky.authgear.authflow
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -47,6 +48,8 @@ internal fun authflowLoginLinkEnvironment(): AuthflowLoginLinkEnvironment {
 }
 
 internal suspend fun AuthflowLoginLinkState.runWaitForApproval(): AuthflowState {
+    // Building the client loads the platform trust store, so it is not done on the main thread of a caller.
+    withContext(Dispatchers.IO) { authflowWebSocketClient }
     return waitForLoginLinkApproval(this, authflowLoginLinkEnvironment())
 }
 

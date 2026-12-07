@@ -9,6 +9,12 @@ class AuthflowAction internal constructor(
     val identification: AuthflowIdentification?,
     val authentication: AuthflowAuthentication?,
     val data: AuthflowData,
+    /** The `type` as the server sent it, so an app can read the value of an [AuthflowActionType.UNKNOWN]. */
+    val rawType: String,
+    /** The `identification` as the server sent it, or null when there is none. */
+    val rawIdentification: String?,
+    /** The `authentication` as the server sent it, or null when there is none. */
+    val rawAuthentication: String?,
     internal val rawDataJson: JsonObject
 ) {
     /**
