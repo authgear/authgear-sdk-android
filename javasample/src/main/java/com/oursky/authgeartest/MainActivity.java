@@ -12,6 +12,8 @@ import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
@@ -27,6 +29,7 @@ import com.oursky.authgear.PersistentTokenStorage;
 import com.oursky.authgear.SessionState;
 import com.oursky.authgear.TransientTokenStorage;
 import com.oursky.authgear.UserInfo;
+import com.oursky.authgeartest.nativeauth.NativeAuthActivity;
 
 @SuppressWarnings("ConstantConditions")
 public class MainActivity extends AppCompatActivity {
@@ -56,6 +59,7 @@ public class MainActivity extends AppCompatActivity {
     private View mAuthenticate;
     private View mAuthenticateApp2App;
     private View mAuthenticateAnonymously;
+    private View mNativeAuth;
     private View mPromoteAnonymousUser;
     private View mReauthenticate;
     private View mReauthenticateWebOnly;
@@ -71,6 +75,14 @@ public class MainActivity extends AppCompatActivity {
     private View mShowAuthTime;
     private View mLogout;
     private MainViewModel viewModel;
+    // A native flow that signed the user in closes its screens with RESULT_OK, and leaves the user for this one.
+    private final ActivityResultLauncher<Intent> mNativeAuthLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    viewModel.onNativeAuthFinished(MainApplication.takeNativeAuthUserInfo());
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -98,6 +110,7 @@ public class MainActivity extends AppCompatActivity {
         mAuthenticate = findViewById(R.id.authenticate);
         mAuthenticateApp2App = findViewById(R.id.authenticateapp2app);
         mAuthenticateAnonymously = findViewById(R.id.authenticateAnonymously);
+        mNativeAuth = findViewById(R.id.nativeAuth);
         mPromoteAnonymousUser = findViewById(R.id.promoteAnonymousUser);
         mReauthenticate = findViewById(R.id.reauthenticate);
         mReauthenticateWebOnly = findViewById(R.id.reauthenticateWebOnly);
@@ -162,6 +175,12 @@ public class MainActivity extends AppCompatActivity {
         mAuthenticate.setOnClickListener(view -> viewModel.authenticate());
         mAuthenticateApp2App.setOnClickListener(view -> viewModel.authenticateApp2App(mApp2AppState.getText().toString()));
         mAuthenticateAnonymously.setOnClickListener(view -> viewModel.authenticateAnonymously());
+        mNativeAuth.setOnClickListener(view -> {
+            UserInfo userInfo = viewModel.userInfo().getValue();
+            boolean isLoggedIn = viewModel.sessionState().getValue() == SessionState.AUTHENTICATED;
+            boolean isAnonymous = userInfo != null && userInfo.isAnonymous();
+            mNativeAuthLauncher.launch(NativeAuthActivity.newIntent(this, viewModel.isConfigured().getValue(), isLoggedIn, isAnonymous));
+        });
         mPromoteAnonymousUser.setOnClickListener(view -> viewModel.promoteAnonymousUser());
         mReauthenticate.setOnClickListener(view -> viewModel.reauthenticate(this));
         mReauthenticateWebOnly.setOnClickListener(view -> viewModel.reauthenticateWebOnly());
@@ -395,6 +414,7 @@ public class MainActivity extends AppCompatActivity {
         mAuthenticate.setEnabled(!isLoading && isConfigured && !isLoggedIn);
         mAuthenticateApp2App.setEnabled(!isLoading && isConfigured && !isLoggedIn && !app2appEndpoint.isEmpty());
         mAuthenticateAnonymously.setEnabled(!isLoading && isConfigured && !isLoggedIn);
+        mNativeAuth.setEnabled(!isLoading && isConfigured);
         mPromoteAnonymousUser.setEnabled(!isLoading && isConfigured && isLoggedIn && isAnonymous);
         mReauthenticate.setEnabled(!isLoading && isConfigured && isLoggedIn && !isAnonymous);
         mReauthenticateWebOnly.setEnabled(!isLoading && isConfigured && isLoggedIn && !isAnonymous && canReauthenticate);
