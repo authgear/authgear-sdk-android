@@ -30,8 +30,8 @@ open class AuthflowState internal constructor(
      * Passes the input of the user to the flow, and returns the next state. It fails with a [com.oursky.authgear.ServerException]
      * when the server rejects the input, such as a wrong password; the state is unchanged, so the user can try again.
      * It fails with an [AuthgearException] when the state is an [AuthflowFinishedState], whose flow the server has
-     * deleted: pass it to the finish method instead. The finished state of an account recovery flow has no finish
-     * method, and is not an [AuthflowFinishedState].
+     * deleted: pass it to the finish method instead. The finished state of an account recovery flow is an
+     * [AuthflowFinishedState] too, but has no finish method: the flow is complete.
      *
      * @param input The input, such as `AuthflowInput(mapOf("identification" to "email", "login_id" to "user@example.com"))`.
      * @param listener Called with the next state.
@@ -78,7 +78,10 @@ open class AuthflowState internal constructor(
 /** The server deletes a finished flow, so asking it again is a mistake. */
 private fun AuthflowState.requireNotFinished() {
     if (this is AuthflowFinishedState) {
-        throw AuthgearException("The flow has finished. Pass the state to finishLogin() or another finish method.")
+        val finish = authflowFinishFunctionName(context.createdFlowType)
+        throw AuthgearException(
+            if (finish == null) "The flow has finished." else "The flow has finished. Pass the state to $finish."
+        )
     }
 }
 
@@ -147,7 +150,10 @@ internal fun authflowListenerError(throwable: Throwable): Throwable {
     return if (throwable is CancellationException) CancelException(throwable) else throwable
 }
 
-/** A flow that finished with a code. Pass it to the finish method of the flow. */
+/**
+ * A flow that finished. It accepts no further input. Pass it to the finish method of the flow, if the flow has one:
+ * an account recovery flow issues no code, so it has none.
+ */
 class AuthflowFinishedState internal constructor(
     stateToken: String,
     type: AuthflowType,
@@ -156,5 +162,5 @@ class AuthflowFinishedState internal constructor(
     action: AuthflowAction,
     rawResult: JsonObject,
     context: AuthflowStateContext,
-    internal val code: String
+    internal val code: String?
 ) : AuthflowState(stateToken, type, rawType, name, action, rawResult, context)

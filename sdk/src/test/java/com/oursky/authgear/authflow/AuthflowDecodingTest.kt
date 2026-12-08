@@ -456,13 +456,14 @@ class AuthflowDecodingTest {
     }
 
     @Test
-    fun finishedAccountRecoveryFlowIsAPlainState() {
+    fun finishedAccountRecoveryFlowIsAFinishedStateWithNoCode() {
         val s = decodeTestState(
             resultJson("account_recovery", """{"type":"finished","data":{"finish_redirect_uri":"https://example.com/done"}}"""),
             testContext(flowType = AuthflowType.ACCOUNT_RECOVERY, codeVerifier = null)
         )
-        assertEquals(AuthflowState::class.java, s::class.java)
+        assertEquals(AuthflowFinishedState::class.java, s::class.java)
         assertTrue(s.isFinished)
+        assertEquals(null, (s as AuthflowFinishedState).code)
         assertEquals("https://example.com/done", (s.action.data as AuthflowFinishedData).finishRedirectUri)
     }
 

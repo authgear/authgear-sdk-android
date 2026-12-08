@@ -34,9 +34,12 @@ internal fun decodeAuthflowState(result: JsonObject, context: AuthflowStateConte
     val action = decodeAuthflowAction(result.authflowObject("action"))
 
     val data = action.data
-    // Account recovery issues no code, so a finished account recovery flow stays a plain state.
-    if (data is AuthflowFinishedData && context.createdFlowType != AuthflowType.ACCOUNT_RECOVERY) {
-        val code = data.code ?: authflowInvalidResponse("a finished flow has no code")
+    if (data is AuthflowFinishedData) {
+        // Account recovery issues no code; every other flow does.
+        val code = data.code
+        if (code == null && context.createdFlowType != AuthflowType.ACCOUNT_RECOVERY) {
+            authflowInvalidResponse("a finished flow has no code")
+        }
         return AuthflowFinishedState(stateToken, type, rawType, name, action, result, context, code)
     }
     if (data is AuthflowVerifyOobOtpData && data.otpForm == AuthflowOtpForm.LINK && data.websocketUrl != null) {

@@ -69,12 +69,10 @@ class AuthflowRunTest {
 
     @Test
     fun anAccountRecoveryStateHasNoFinishMethod() {
-        // The decoder never makes a finished account recovery flow an AuthflowFinishedState, so build one by hand.
-        val login = finished(AuthflowType.LOGIN)
-        val recovery = AuthflowFinishedState(
-            login.stateToken, login.type, login.rawType, login.name, login.action, login.rawResult,
-            testContext(flowType = AuthflowType.ACCOUNT_RECOVERY, codeVerifier = null), "code-1"
-        )
+        val recovery = decodeTestState(
+            resultJson("account_recovery", """{"type":"finished","data":{}}"""),
+            testContext(flowType = AuthflowType.ACCOUNT_RECOVERY, codeVerifier = null)
+        ) as AuthflowFinishedState
         assertEquals(
             "finishLogin() was called with a state from accountRecovery(), which has no finish method. The flow is complete when isFinished is true.",
             mistake { validateAuthflowFinish(recovery, AuthflowType.LOGIN, "finishLogin()", "default") }
@@ -115,12 +113,31 @@ class AuthflowRunTest {
     fun inputBatchInputAndRefreshOnAFinishedStateFailWithoutARequest() {
         val api = StubAuthflowApi()
         val state = decodeTestState(finishedLogin, testContext(api = api))
-        val expected = "The flow has finished. Pass the state to finishLogin() or another finish method."
+        val expected = "The flow has finished. Pass the state to finishLogin()."
         runBlocking {
             assertEquals(expected, mistake { runBlocking { state.runInput(AuthflowInput(mapOf("a" to 1))) } })
             assertEquals(expected, mistake { runBlocking { state.runBatchInput(listOf(AuthflowInput(mapOf("a" to 1)))) } })
             assertEquals(expected, mistake { runBlocking { state.runRefresh() } })
+            assertEquals(
+                "The flow has finished. Pass the state to finishSignup().",
+                mistake { runBlocking { finished(AuthflowType.SIGNUP).runRefresh() } }
+            )
         }
+        assertTrue(api.requests.isEmpty())
+    }
+
+    @Test
+    fun aFinishedAccountRecoveryStateAcceptsNoInputEither() {
+        val api = StubAuthflowApi()
+        val state = decodeTestState(
+            resultJson("account_recovery", """{"type":"finished","data":{}}"""),
+            testContext(flowType = AuthflowType.ACCOUNT_RECOVERY, codeVerifier = null, api = api)
+        )
+        assertTrue(state is AuthflowFinishedState)
+        assertEquals(
+            "The flow has finished.",
+            mistake { runBlocking { state.runInput(AuthflowInput(mapOf("a" to 1))) } }
+        )
         assertTrue(api.requests.isEmpty())
     }
 

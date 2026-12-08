@@ -84,10 +84,10 @@ class AuthflowSerializationTest {
     }
 
     @Test
-    fun aFinishedAccountRecoveryStateRoundTripsAsAPlainState() {
+    fun aFinishedAccountRecoveryStateRoundTripsAsAFinishedState() {
         val result = resultJson("account_recovery", """{"type":"finished","data":{"finish_redirect_uri":"https://example.com"}}""")
         val state = roundTrip(result, AuthflowType.ACCOUNT_RECOVERY, null)
-        assertEquals(AuthflowState::class.java, state::class.java)
+        assertEquals(AuthflowFinishedState::class.java, state::class.java)
         assertTrue(state.isFinished)
     }
 
