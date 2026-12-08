@@ -135,7 +135,7 @@ final class NativeAuthEmailLinkFlow implements NativeAuthFlow {
         linkState = sent;
         waitId++;
         final int id = waitId;
-        waiting = sent.waitForApproval(new OnAuthflowStateListener() {
+        waiting = sent.waitForLoginLinkApproval(new OnAuthflowStateListener() {
             @Override
             public void onSuccess(@NonNull AuthflowState next) {
                 // The wait ignores cancel once its check is sent, so it can succeed after stop().

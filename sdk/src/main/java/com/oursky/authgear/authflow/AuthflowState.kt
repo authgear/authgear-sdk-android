@@ -102,7 +102,7 @@ internal suspend fun AuthflowState.runRefresh(): AuthflowState {
     return post(AUTHFLOW_STATE_PATH, authflowStateTokenBody(stateToken))
 }
 
-/** A login link step. Wait for the user to open the link with `waitForApproval`. */
+/** A login link step. Wait for the user to open the link with `waitForLoginLinkApproval`. */
 class AuthflowLoginLinkState internal constructor(
     stateToken: String,
     type: AuthflowType,
@@ -127,14 +127,14 @@ class AuthflowLoginLinkState internal constructor(
      *
      * @param listener Called with the next state, or with the failure.
      * @param handler The handler of the thread on which the listener is called.
-     * @see [AuthflowLoginLinkState.waitForApproval] as a suspend function.
+     * @see [AuthflowLoginLinkState.waitForLoginLinkApproval] as a suspend function.
      */
     @MainThread
     @JvmOverloads
-    fun waitForApproval(listener: OnAuthflowStateListener, handler: Handler = Handler(Looper.getMainLooper())): AuthflowCancellable {
+    fun waitForLoginLinkApproval(listener: OnAuthflowStateListener, handler: Handler = Handler(Looper.getMainLooper())): AuthflowCancellable {
         val job = context.scope.launchAuthflow(
             handler,
-            { runWaitForApproval() },
+            { runWaitForLoginLinkApproval() },
             listener::onSuccess,
             { listener.onFailed(authflowListenerError(it)) }
         )
