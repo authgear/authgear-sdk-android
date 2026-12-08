@@ -1,6 +1,7 @@
 package com.oursky.authgear.data.oauth
 
 import android.net.Uri
+import com.oursky.authgear.AuthgearCore
 import com.oursky.authgear.AuthgearException
 import com.oursky.authgear.GrantType
 import com.oursky.authgear.UserInfo
@@ -187,7 +188,7 @@ internal class OAuthRepoHttp(
         val body = mutableMapOf<String, String>()
         body["code"] = code
         body["state"] = state
-        body["x_platform"] = "android"
+        body["x_platform"] = AuthgearCore.X_PLATFORM
         val response = fetchWithDPoP(
             uri = buildApiUrl("/sso/wechat/callback"),
             method = "POST",

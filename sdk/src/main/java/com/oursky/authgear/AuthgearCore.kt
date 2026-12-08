@@ -89,6 +89,9 @@ internal class AuthgearCore(
         internal const val KEY_REDIRECT_URL = "redirectUrl"
         internal const val KEY_WECHAT_REDIRECT_URI = "wechat_redirect_uri"
         internal const val CODE_CHALLENGE_METHOD = "S256"
+
+        /** The `x_platform` this SDK sends. */
+        internal const val X_PLATFORM = "android"
     }
 
     data class SuspendHolder<T>(val name: String, val continuation: Continuation<T>)

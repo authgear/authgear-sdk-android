@@ -42,7 +42,7 @@ internal fun authflowAuthorizationBody(
         "scope" to scope.joinToString(separator = " "),
         "code_challenge" to codeChallenge,
         "code_challenge_method" to AuthgearCore.CODE_CHALLENGE_METHOD,
-        "x_platform" to "android"
+        "x_platform" to AuthgearCore.X_PLATFORM
     )
     uiLocales?.let { body["ui_locales"] = UILocales.stringify(it) }
     resource?.let { body["resource"] = it }
