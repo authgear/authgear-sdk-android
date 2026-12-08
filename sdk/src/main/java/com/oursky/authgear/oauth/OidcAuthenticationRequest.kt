@@ -35,7 +35,7 @@ internal fun OidcAuthenticationRequest.toQuery(clientID: String, codeVerifier: A
         "client_id" to clientID,
         "response_type" to this.responseType,
         "redirect_uri" to this.redirectUri,
-        "x_platform" to "android"
+        "x_platform" to AuthgearCore.X_PLATFORM
     )
 
     codeVerifier?.let {
