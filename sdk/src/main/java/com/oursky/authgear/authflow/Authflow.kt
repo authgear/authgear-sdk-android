@@ -442,7 +442,8 @@ internal fun validateAuthflowFinish(
         )
     }
     val codeVerifier = checkNotNull(state.context.codeVerifier) { "The state has no code verifier." }
-    return AuthflowFinishRequest(state.code, codeVerifier)
+    val code = checkNotNull(state.code) { "The state has no code." }
+    return AuthflowFinishRequest(code, codeVerifier)
 }
 
 private fun authflowStartFunctionName(type: AuthflowType): String = when (type) {
@@ -455,7 +456,7 @@ private fun authflowStartFunctionName(type: AuthflowType): String = when (type) 
     AuthflowType.UNKNOWN -> "an unknown flow"
 }
 
-private fun authflowFinishFunctionName(type: AuthflowType): String? = when (type) {
+internal fun authflowFinishFunctionName(type: AuthflowType): String? = when (type) {
     AuthflowType.LOGIN -> "finishLogin()"
     AuthflowType.SIGNUP -> "finishSignup()"
     AuthflowType.SIGNUP_LOGIN -> "finishSignupLogin()"
