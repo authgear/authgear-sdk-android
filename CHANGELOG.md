@@ -29,7 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `AuthflowState.batchInput()`
   - `AuthflowState.refresh()`
   - `AuthflowState.serialize()`
-  - `AuthflowLoginLinkState.waitForApproval()`
+  - `AuthflowLoginLinkState.waitForLoginLinkApproval()`
 - Added dependency:
   - `com.squareup.okhttp3:okhttp` 4.12.0
 

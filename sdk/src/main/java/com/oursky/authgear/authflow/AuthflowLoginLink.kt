@@ -47,10 +47,10 @@ internal fun authflowLoginLinkEnvironment(): AuthflowLoginLinkEnvironment {
     )
 }
 
-internal suspend fun AuthflowLoginLinkState.runWaitForApproval(): AuthflowState {
+internal suspend fun AuthflowLoginLinkState.runWaitForLoginLinkApproval(): AuthflowState {
     // Building the client loads the platform trust store, so it is not done on the main thread of a caller.
     withContext(Dispatchers.IO) { authflowWebSocketClient }
-    return waitForLoginLinkApproval(this, authflowLoginLinkEnvironment())
+    return awaitLoginLinkApproval(this, authflowLoginLinkEnvironment())
 }
 
 /**
@@ -60,7 +60,7 @@ internal suspend fun AuthflowLoginLinkState.runWaitForApproval(): AuthflowState 
  * and the connection is closed. A cancel that comes before the check is sent ends it too. Once the check is sent
  * the flow has moved on, so the next state is returned even if the wait is cancelled meanwhile.
  */
-internal suspend fun waitForLoginLinkApproval(state: AuthflowLoginLinkState, environment: AuthflowLoginLinkEnvironment): AuthflowState {
+internal suspend fun awaitLoginLinkApproval(state: AuthflowLoginLinkState, environment: AuthflowLoginLinkEnvironment): AuthflowState {
     val approved = waitUntilCheckable(state, environment)
     coroutineContext.ensureActive()
     // Not retried: the check may have reached the server before a failure.

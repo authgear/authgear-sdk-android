@@ -107,7 +107,7 @@ class AuthflowLoginLinkTest {
     @Test
     fun theWaitConnectsToExactlyTheWebsocketOfTheState() {
         val f = fixture(listOf(connection()), listOf(linkState(canCheck = true)))
-        runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+        runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
         assertEquals(listOf(URI(websocket)), f.connected)
         assertEquals("wss", f.connected[0].scheme)
     }
@@ -116,7 +116,7 @@ class AuthflowLoginLinkTest {
     fun anApprovalMadeBeforeTheConnectionOpenedIsFoundByTheFirstRefresh() {
         val c = connection()
         val f = fixture(listOf(c), listOf(linkState(canCheck = true)))
-        val next = runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+        val next = runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
         assertSame(finished, next)
         assertEquals(1, f.checkCalls)
         assertEquals(1, f.refreshCalls)
@@ -128,7 +128,7 @@ class AuthflowLoginLinkTest {
     fun approvedLaterIsFoundByTheRefreshOfARefreshMessage() {
         val c = connection(message("""{"kind":"refresh"}"""))
         val f = fixture(listOf(c), listOf(linkState(false), linkState(true)))
-        val next = runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+        val next = runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
         assertSame(finished, next)
         assertEquals(1, f.checkCalls)
         assertEquals(2, f.refreshCalls)
@@ -139,7 +139,7 @@ class AuthflowLoginLinkTest {
     fun theCheckIsPassedToTheLatestRefreshedState() {
         val approved = linkState(true)
         val f = fixture(listOf(connection(message("""{"kind":"refresh"}"""))), listOf(linkState(false), approved))
-        runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+        runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
         assertSame(approved, f.checked.single())
     }
 
@@ -150,7 +150,7 @@ class AuthflowLoginLinkTest {
             message("""{"kind":"refresh"}""")
         )
         val f = fixture(listOf(c), listOf(linkState(false), linkState(true)))
-        runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+        runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
         // One refresh after the connection opened, and one for the refresh message only.
         assertEquals(2, f.refreshCalls)
         assertEquals(6, c.received)
@@ -161,7 +161,7 @@ class AuthflowLoginLinkTest {
     fun aRefreshMessageWhileTheLinkIsNotApprovedKeepsWaiting() {
         val c = connection(message("""{"kind":"refresh"}"""), message("""{"kind":"refresh"}"""), message("""{"kind":"refresh"}"""))
         val f = fixture(listOf(c), listOf(linkState(false), linkState(false), linkState(false), linkState(true)))
-        runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+        runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
         assertEquals(4, f.refreshCalls)
         assertEquals(3, c.received)
         assertEquals(1, f.checkCalls)
@@ -172,7 +172,7 @@ class AuthflowLoginLinkTest {
         val first = connection(lost())
         val second = connection(message("""{"kind":"refresh"}"""))
         val f = fixture(listOf(first, second), listOf(linkState(false), linkState(false), linkState(true)))
-        runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+        runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
         assertEquals(listOf(URI(websocket), URI(websocket)), f.connected)
         assertEquals(listOf(1L), f.delays)
         assertTrue(first.closed)
@@ -188,7 +188,7 @@ class AuthflowLoginLinkTest {
             listOf(connection(lost()), connection(lost()), connection(lost()), connection()),
             listOf(linkState(false), linkState(false), linkState(false), linkState(true))
         )
-        runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+        runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
         assertEquals(listOf(1L, 1L, 1L), f.delays)
         assertEquals(4, f.connected.size)
     }
@@ -198,7 +198,7 @@ class AuthflowLoginLinkTest {
         val c = connection(onOpen = { throw IOException("refused") })
         val f = fixture(listOf(c), emptyList())
         try {
-            runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+            runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
             fail()
         } catch (e: IOException) {
             assertEquals("refused", e.message)
@@ -215,7 +215,7 @@ class AuthflowLoginLinkTest {
         val f = fixture(listOf(c), emptyList())
         f.refreshError = ServerException("NotFound", "FlowNotFound", "flow not found")
         try {
-            runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+            runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
             fail()
         } catch (e: ServerException) {
             assertEquals("FlowNotFound", e.reason)
@@ -231,7 +231,7 @@ class AuthflowLoginLinkTest {
         val f = fixture(listOf(connection()), emptyList())
         f.refreshError = java.net.UnknownHostException("offline")
         try {
-            runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+            runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
             fail()
         } catch (e: java.net.UnknownHostException) {
             assertEquals("offline", e.message)
@@ -245,7 +245,7 @@ class AuthflowLoginLinkTest {
         val f = fixture(listOf(connection(message("""{"kind":"refresh"}"""))), listOf(linkState(false)))
         f.refreshHook = { if (f.refreshCalls == 2) throw IOException("lost during refresh") }
         try {
-            runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+            runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
             fail()
         } catch (e: IOException) {
             assertEquals("lost during refresh", e.message)
@@ -259,7 +259,7 @@ class AuthflowLoginLinkTest {
         val f = fixture(listOf(connection()), listOf(linkState(true)))
         f.checkError = IOException("check failed")
         try {
-            runBlocking { waitForLoginLinkApproval(linkState(), f.environment()) }
+            runBlocking { awaitLoginLinkApproval(linkState(), f.environment()) }
             fail()
         } catch (e: IOException) {
             assertEquals("check failed", e.message)
@@ -275,7 +275,7 @@ class AuthflowLoginLinkTest {
         val reached = CompletableDeferred<Unit>()
         val c = connection({ reached.complete(Unit); CompletableDeferred<String>().await() })
         val f = fixture(listOf(c), listOf(linkState(false)))
-        val result = async { runCatching { waitForLoginLinkApproval(linkState(), f.environment()) } }
+        val result = async { runCatching { awaitLoginLinkApproval(linkState(), f.environment()) } }
         reached.await()
         result.cancel()
         try {
@@ -293,7 +293,7 @@ class AuthflowLoginLinkTest {
         val reached = CompletableDeferred<Unit>()
         val f = fixture(listOf(connection(lost()), connection()), listOf(linkState(false), linkState(true)))
         f.sleepHook = { reached.complete(Unit); CompletableDeferred<Unit>().await() }
-        val job = launch { waitForLoginLinkApproval(linkState(), f.environment()) }
+        val job = launch { awaitLoginLinkApproval(linkState(), f.environment()) }
         reached.await()
         job.cancel()
         job.join()
@@ -305,7 +305,7 @@ class AuthflowLoginLinkTest {
     @Test
     fun cancelBeforeTheFirstConnectConnectsNothing() = runBlocking {
         val f = fixture(listOf(connection()), listOf(linkState(true)))
-        val job = launch(start = CoroutineStart.LAZY) { waitForLoginLinkApproval(linkState(), f.environment()) }
+        val job = launch(start = CoroutineStart.LAZY) { awaitLoginLinkApproval(linkState(), f.environment()) }
         job.cancel()
         job.join()
         assertTrue(f.connected.isEmpty())
@@ -319,7 +319,7 @@ class AuthflowLoginLinkTest {
         val f = fixture(listOf(connection()), listOf(linkState(true)))
         f.checkHook = { reached.complete(Unit); release.await() }
         var returned: AuthflowState? = null
-        val job = launch { returned = waitForLoginLinkApproval(linkState(), f.environment()) }
+        val job = launch { returned = awaitLoginLinkApproval(linkState(), f.environment()) }
         reached.await()
         job.cancel()
         release.complete(Unit)
@@ -338,7 +338,7 @@ class AuthflowLoginLinkTest {
         f.checkHook = { reached.complete(Unit); release.await() }
         var returned: AuthflowState? = null
         val job = launch(kotlinx.coroutines.Dispatchers.Default) {
-            returned = waitForLoginLinkApproval(linkState(), f.environment())
+            returned = awaitLoginLinkApproval(linkState(), f.environment())
         }
         reached.await()
         job.cancel()
@@ -353,7 +353,7 @@ class AuthflowLoginLinkTest {
         lateinit var job: Job
         val f = fixture(listOf(connection()), listOf(linkState(true)))
         f.refreshHook = { job.cancel() }
-        job = launch { waitForLoginLinkApproval(linkState(), f.environment()) }
+        job = launch { awaitLoginLinkApproval(linkState(), f.environment()) }
         job.join()
         assertEquals(0, f.checkCalls)
         assertTrue(job.isCancelled)
