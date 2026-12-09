@@ -1,5 +1,6 @@
 package com.oursky.authgeartest.nativeauth;
 
+import android.app.Activity;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -62,6 +63,11 @@ public class NativeAuthFlowActivity extends AppCompatActivity implements NativeA
         if (flow != null) {
             flow.stop();
         }
+    }
+
+    @Override
+    public Activity activity() {
+        return this;
     }
 
     @Override

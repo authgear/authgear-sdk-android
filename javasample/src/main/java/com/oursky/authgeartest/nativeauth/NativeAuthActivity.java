@@ -41,6 +41,8 @@ import com.oursky.authgeartest.R;
 //
 // The client must be a first-party client. If it has x_authentication_flow_allowlist,
 // list these flow names in it.
+//
+// The passkey steps of the email + password flow need more config: see NativeAuthPasskey.java.
 public class NativeAuthActivity extends AppCompatActivity {
     static final String EXTRA_CONFIGURED = "configured";
     static final String EXTRA_AUTHENTICATED = "authenticated";

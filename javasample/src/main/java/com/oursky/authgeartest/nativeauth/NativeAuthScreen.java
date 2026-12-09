@@ -1,5 +1,6 @@
 package com.oursky.authgeartest.nativeauth;
 
+import android.app.Activity;
 import android.os.Handler;
 
 import com.oursky.authgear.Authgear;
@@ -8,6 +9,9 @@ import com.oursky.authgear.authflow.Authflow;
 
 /** What a flow can do on the screen that hosts it. All of it is called on the main thread. */
 interface NativeAuthScreen {
+    /** The activity that hosts the flow, which the system passkey sheet is shown on. */
+    Activity activity();
+
     Authgear authgear();
 
     Authflow authflow();
