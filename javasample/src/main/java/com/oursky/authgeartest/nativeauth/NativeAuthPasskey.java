@@ -19,7 +19,6 @@ import androidx.credentials.exceptions.CreateCredentialException;
 import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.GetCredentialException;
 
-import com.oursky.authgear.CancelException;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -54,6 +53,13 @@ import org.json.JSONObject;
 //       sha256_cert_fingerprints:
 //       - <the SHA-256 fingerprint of the certificate that signs the app>
 final class NativeAuthPasskey {
+    /** The user closed the sheet. The example does not throw the SDK's exceptions, so this is its own. */
+    static final class PasskeyCancelledException extends Exception {
+        PasskeyCancelledException(Throwable cause) {
+            super(cause);
+        }
+    }
+
     /** The credential as the WebAuthn JSON that the flow takes as input, or why there is none. */
     interface Callback {
         void onSuccess(JSONObject credential);
@@ -95,7 +101,7 @@ final class NativeAuthPasskey {
                     @Override
                     public void onError(@NonNull GetCredentialException e) {
                         // Closing the sheet is not an error of the flow.
-                        callback.onFailed(e instanceof GetCredentialCancellationException ? new CancelException(e) : e);
+                        callback.onFailed(e instanceof GetCredentialCancellationException ? new PasskeyCancelledException(e) : e);
                     }
                 });
     }
@@ -127,7 +133,7 @@ final class NativeAuthPasskey {
 
                     @Override
                     public void onError(@NonNull CreateCredentialException e) {
-                        callback.onFailed(e instanceof CreateCredentialCancellationException ? new CancelException(e) : e);
+                        callback.onFailed(e instanceof CreateCredentialCancellationException ? new PasskeyCancelledException(e) : e);
                     }
                 });
     }
