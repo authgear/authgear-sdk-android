@@ -5,11 +5,14 @@ import com.oursky.authgear.authflow.AuthflowActionType;
 import com.oursky.authgear.authflow.AuthflowAuthentication;
 import com.oursky.authgear.authflow.AuthflowAuthenticationData;
 import com.oursky.authgear.authflow.AuthflowAuthenticationOption;
+import com.oursky.authgear.authflow.AuthflowCreatePasskeyData;
 import com.oursky.authgear.authflow.AuthflowFinishedState;
 import com.oursky.authgear.authflow.AuthflowInput;
 import com.oursky.authgear.authflow.AuthflowState;
 import com.oursky.authgear.authflow.AuthflowType;
 import com.oursky.authgear.authflow.OnAuthflowStateListener;
+
+import org.json.JSONObject;
 
 // Email + password, with SMS as the second factor.
 // Paste these items under `authentication_flow:` in authgear.yaml, with the
@@ -31,6 +34,9 @@ import com.oursky.authgear.authflow.OnAuthflowStateListener;
 //       - type: create_authenticator
 //         one_of:
 //         - authentication: secondary_oob_otp_sms
+//   # Offers to create a passkey, which the user can skip. It needs the passkey config in
+//   # NativeAuthPasskey.java.
+//   - type: prompt_create_passkey
 // login_flows:
 // - name: demo_email_password_sms_2fa
 //   steps:
@@ -40,11 +46,15 @@ import com.oursky.authgear.authflow.OnAuthflowStateListener;
 //   - type: authenticate
 //     one_of:
 //     - authentication: primary_password
-//   # Optional, so a user without SMS 2FA, such as a promoted user, can log in.
-//   - type: authenticate
-//     optional: true
-//     one_of:
-//     - authentication: secondary_oob_otp_sms
+//       steps:
+//       # Optional, so a user without SMS 2FA, such as a promoted user, can log in.
+//       - type: authenticate
+//         optional: true
+//         one_of:
+//         - authentication: secondary_oob_otp_sms
+//     # Offered next to the password, for a user who has a passkey. It finishes the login
+//     # alone, because the second factor is a step of the password only.
+//     - authentication: primary_passkey
 //   - type: check_account_status
 // signup_login_flows:
 // - name: demo_email_password_sms_2fa
@@ -71,6 +81,7 @@ final class NativeAuthEmailPasswordFlow implements NativeAuthFlow {
         NEW_PASSWORD,
         PHONE_FOR_2FA,
         VERIFY_PHONE_FOR_2FA,
+        CREATE_PASSKEY,
         // Login
         PASSWORD,
         SMS_CODE
@@ -80,6 +91,9 @@ final class NativeAuthEmailPasswordFlow implements NativeAuthFlow {
     private NativeAuthScreen screen;
     private Step step;
     private AuthflowState state;
+    // The WebAuthn options of the passkey the login step offers, and of the one the signup step creates.
+    private JSONObject passkeyRequestOptions;
+    private JSONObject passkeyCreationOptions;
 
     NativeAuthEmailPasswordFlow(Mode mode) {
         this.mode = mode;
@@ -130,11 +144,60 @@ final class NativeAuthEmailPasswordFlow implements NativeAuthFlow {
             case SMS_CODE:
                 showCode("Enter the code sent to your phone.");
                 break;
+            case CREATE_PASSKEY:
+                screen.showForm("Create a passkey to log in without a password next time.", new NativeAuthField[]{}, "Create a passkey",
+                        values -> createPasskey(), new NativeAuthButton("Skip", this::skipPasskey));
+                break;
             case PASSWORD:
-                screen.showForm("Enter your password.", new NativeAuthField[]{NativeAuthField.password()}, "Log in",
-                        values -> submit(NativeAuthSupport.input("authentication", "primary_password", "password", values[0])));
+                NativeAuthSubmit logIn = values -> submit(NativeAuthSupport.input("authentication", "primary_password", "password", values[0]));
+                if (passkeyRequestOptions == null) {
+                    screen.showForm("Enter your password.", new NativeAuthField[]{NativeAuthField.password()}, "Log in", logIn);
+                } else {
+                    screen.showForm("Enter your password.", new NativeAuthField[]{NativeAuthField.password()}, "Log in", logIn,
+                            new NativeAuthButton("Use a passkey", this::signInWithPasskey));
+                }
                 break;
         }
+    }
+
+    private void signInWithPasskey() {
+        screen.setLoading(true);
+        NativeAuthPasskey.get(screen.activity(), passkeyRequestOptions, new NativeAuthPasskey.Callback() {
+            @Override
+            public void onSuccess(JSONObject credential) {
+                submit(NativeAuthSupport.input("authentication", "primary_passkey", "assertion_response", credential));
+            }
+
+            @Override
+            public void onFailed(Throwable throwable) {
+                screen.setLoading(false);
+                if (!NativeAuthSupport.isCancel(throwable)) {
+                    screen.showError(throwable);
+                }
+            }
+        });
+    }
+
+    private void createPasskey() {
+        screen.setLoading(true);
+        NativeAuthPasskey.create(screen.activity(), passkeyCreationOptions, new NativeAuthPasskey.Callback() {
+            @Override
+            public void onSuccess(JSONObject credential) {
+                submit(NativeAuthSupport.input("creation_response", credential));
+            }
+
+            @Override
+            public void onFailed(Throwable throwable) {
+                screen.setLoading(false);
+                if (!NativeAuthSupport.isCancel(throwable)) {
+                    screen.showError(throwable);
+                }
+            }
+        });
+    }
+
+    private void skipPasskey() {
+        submit(NativeAuthSupport.input("skip", true));
     }
 
     private void showCode(String message) {
@@ -164,6 +227,7 @@ final class NativeAuthEmailPasswordFlow implements NativeAuthFlow {
                 // A signupLogin flow becomes a login or a signup flow once the email is entered.
                 if (next.getType() == AuthflowType.LOGIN) {
                     NativeAuthSupport.expectStep(next, AuthflowActionType.AUTHENTICATE, CONFIG);
+                    passkeyRequestOptions = passkeyRequestOptionsOf(next);
                     state = next;
                     show(Step.PASSWORD);
                 } else {
@@ -187,12 +251,36 @@ final class NativeAuthEmailPasswordFlow implements NativeAuthFlow {
                 state = next;
                 show(Step.VERIFY_PHONE_FOR_2FA);
                 return;
+            case VERIFY_PHONE_FOR_2FA:
+                // The last step of the signup flow offers a passkey, when the config has it.
+                NativeAuthSupport.expectStep(next, AuthflowActionType.PROMPT_CREATE_PASSKEY, CONFIG);
+                if (!(next.getAction().getData() instanceof AuthflowCreatePasskeyData)
+                        || ((AuthflowCreatePasskeyData) next.getAction().getData()).getCreationOptions() == null) {
+                    throw NativeAuthSupport.expectedFinish(CONFIG);
+                }
+                passkeyCreationOptions = ((AuthflowCreatePasskeyData) next.getAction().getData()).getCreationOptions();
+                state = next;
+                show(Step.CREATE_PASSKEY);
+                return;
             case PASSWORD:
                 chooseSmsSecondFactor(next);
                 return;
             default:
                 throw NativeAuthSupport.expectedFinish(CONFIG);
         }
+    }
+
+    /** The request options of the passkey that the step offers, or null when it offers none. */
+    private static JSONObject passkeyRequestOptionsOf(AuthflowState authenticate) {
+        if (authenticate.getAction().getData() instanceof AuthflowAuthenticationData) {
+            AuthflowAuthenticationData data = (AuthflowAuthenticationData) authenticate.getAction().getData();
+            for (AuthflowAuthenticationOption option : data.getOptions()) {
+                if (option.getAuthentication() == AuthflowAuthentication.PRIMARY_PASSKEY) {
+                    return option.getRequestOptions();
+                }
+            }
+        }
+        return null;
     }
 
     /** The second factor: pick the SMS option, which sends the code. */
