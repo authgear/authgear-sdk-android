@@ -62,7 +62,7 @@ final class NativeAuthSupport {
 
     /** A cancel is not an error to show. */
     static boolean isCancel(Throwable throwable) {
-        return throwable instanceof CancelException;
+        return throwable instanceof CancelException || throwable instanceof NativeAuthPasskey.PasskeyCancelledException;
     }
 
     /**
