@@ -61,6 +61,7 @@ When a finding could be two of these, file it under the more user-facing one (Bu
 
 3. **Code quality issues**: look for:
    - Style inconsistent with the file (there is no formatter; `kotlin.code.style=official`): import style, trailing commas, comment density.
+   - Example app code that throws an SDK exception (`CancelException`, `AuthgearRuntimeException`) to signal its own failure or cancel. The example uses its own exception type, and its error display recognises it (AGENTS.md).
    - Dead or unreachable code introduced by the diff (a `when` branch that can't match, an unused parameter, a `TAG` that is never used).
    - Literals restating an existing constant or enum (grant types, bridge message types, storage keys). Check with `git grep -n '"<literal>"' -- '*.kt'`. File it under Bugs if the copy already disagrees with the original.
    - Duplicated logic that the Flutter plugin or another file already has diverging copies of: note it if the diff makes the copies disagree.
