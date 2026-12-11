@@ -5,7 +5,7 @@
             android:exported="false"
             android:launchMode="singleTask" />
         <activity android:name=".WebKitWebViewActivity"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+            android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:launchMode="singleTask" />

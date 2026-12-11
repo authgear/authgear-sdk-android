@@ -40,6 +40,7 @@ import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.util.TypedValueCompat
 import androidx.core.view.OnApplyWindowInsetsListener
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
@@ -384,6 +385,13 @@ class WebKitWebViewActivity: AppCompatActivity() {
         this.mToolbarFrameLayout.addView(this.mToolbar)
         this.setContentView(this.mRootFrameLayout)
 
+        // The bars are drawn over the page, so use dark icons in light mode.
+        val isNightMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        WindowCompat.getInsetsController(window, this.mRootFrameLayout).apply {
+            isAppearanceLightStatusBars = !isNightMode
+            isAppearanceLightNavigationBars = !isNightMode
+        }
+
         ViewCompat.setOnApplyWindowInsetsListener(this.mRootFrameLayout, object: OnApplyWindowInsetsListener {
             override fun onApplyWindowInsets(
                 v: View,
@@ -526,7 +534,8 @@ class WebKitWebViewActivity: AppCompatActivity() {
     }
 
     private fun getDrawableCompat(@DrawableRes id: Int): Drawable {
-        return ResourcesCompat.getDrawable(resources, id, null)!!
+        // Pass the theme so that the icons' ?attr/colorControlNormal tint resolves.
+        return ResourcesCompat.getDrawable(resources, id, theme)!!
     }
 
     private fun tintDrawable(drawable: Drawable, @ColorInt color: Int): Drawable {
