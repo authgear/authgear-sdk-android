@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the bridge for every origin.
 - When a navigation cancels a pending passkey request, the bridge replies with
   the error `cancelled`, as on iOS. Before, it did not reply.
+- `WebKitWebViewUIImplementation` follows the device's dark mode. Its activity
+  used a light-only theme, so the page stayed light in dark mode. When
+  `actionBarButtonTintColor` isn't set, the back and close icons are now dark
+  in light mode and light in dark mode; before, they were always white. The
+  status bar and navigation bar icons follow the same colours.
 
 ## [4.2.0] - 2026-12-03
 
