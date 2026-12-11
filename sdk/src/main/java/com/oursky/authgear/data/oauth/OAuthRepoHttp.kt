@@ -1,6 +1,7 @@
 package com.oursky.authgear.data.oauth
 
 import android.net.Uri
+import com.oursky.authgear.AuthgearCore
 import com.oursky.authgear.AuthgearException
 import com.oursky.authgear.GrantType
 import com.oursky.authgear.UserInfo
@@ -64,27 +65,7 @@ internal class OAuthRepoHttp(
 
     override fun oidcTokenRequest(request: OidcTokenRequest): OidcTokenResponse {
         val config = getOidcConfiguration()
-        val body = mutableMapOf<String, String>()
-        body["grant_type"] = request.grantType.raw
-        body["client_id"] = request.clientId
-        request.xDeviceInfo?.let { body["x_device_info"] = it }
-        request.redirectUri?.let { body["redirect_uri"] = it }
-        request.code?.let { body["code"] = it }
-        request.codeVerifier?.let { body["code_verifier"] = it }
-        request.refreshToken?.let { body["refresh_token"] = it }
-        request.jwt?.let { body["jwt"] = it }
-        request.xApp2AppDeviceKeyJwt?.let { body["x_app2app_device_key_jwt"] = it }
-        request.codeChallenge?.let { body["code_challenge"] = it }
-        request.codeChallengeMethod?.let { body["code_challenge_method"] = it }
-        request.deviceSecret?.let { body["device_secret"] = it }
-        request.requestedTokenType?.let { body["requested_token_type"] = it.raw }
-        request.audience?.let { body["audience"] = it }
-        request.subjectTokenType?.let { body["subject_token_type"] = it.raw }
-        request.subjectToken?.let { body["subject_token"] = it }
-        request.actorTokenType?.let { body["actor_token_type"] = it.raw }
-        request.actorToken?.let { body["actor_token"] = it }
-        request.scope?.let { body["scope"] = it.joinToString(" ") }
-        request.resource?.let { body["resource"] = it }
+        val body = request.toFormBody()
         val headers = mutableMapOf(
             "content-type" to mutableListOf("application/x-www-form-urlencoded")
         )
@@ -207,7 +188,7 @@ internal class OAuthRepoHttp(
         val body = mutableMapOf<String, String>()
         body["code"] = code
         body["state"] = state
-        body["x_platform"] = "android"
+        body["x_platform"] = AuthgearCore.X_PLATFORM
         val response = fetchWithDPoP(
             uri = buildApiUrl("/sso/wechat/callback"),
             method = "POST",
@@ -220,6 +201,39 @@ internal class OAuthRepoHttp(
             String(it.readBytes(), UTF_8)
         }
         HTTPClientHelper.throwErrorIfNeeded(response.statusCode, responseString)
+    }
+
+    override fun pushedAuthorizationRequest(body: Map<String, String>): PushedAuthorizationResponse {
+        // The endpoint is not in the discovery document, so it is built like the other API URLs.
+        val response = fetchWithDPoP(
+            uri = buildApiUrl("/oauth2/par"),
+            method = "POST",
+            headers = mutableMapOf(
+                "content-type" to mutableListOf("application/x-www-form-urlencoded")
+            ),
+            requestBodyBytes = body.toFormData().toByteArray(UTF_8)
+        )
+        val responseString = response.body.use {
+            String(it.readBytes(), UTF_8)
+        }
+        HTTPClientHelper.throwErrorIfNeeded(response.statusCode, responseString)
+        return HTTPClientHelper.json.decodeFromString(responseString)
+    }
+
+    override fun authflowRequest(path: String, body: String): String {
+        val response = fetchWithDPoP(
+            uri = buildApiUrl(path),
+            method = "POST",
+            headers = mutableMapOf(
+                "content-type" to mutableListOf("application/json")
+            ),
+            requestBodyBytes = body.toByteArray(UTF_8)
+        )
+        val responseString = response.body.use {
+            String(it.readBytes(), UTF_8)
+        }
+        HTTPClientHelper.throwErrorIfNeeded(response.statusCode, responseString)
+        return responseString
     }
 
     private fun fetchWithDPoP(

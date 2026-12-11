@@ -39,7 +39,7 @@ class AuthenticateOptionsTest {
     @Test
     fun toRequestIncludesAdditionalScopes() {
         val request = AuthenticateOptions(redirectUri = "com.example://host/path", scopes = listOf("email"))
-            .toRequest(isSsoEnabled = false, preAuthenticatedURLEnabled = false, dpopJKT = null)
+            .toRequest(isSsoEnabled = false, preAuthenticatedURLEnabled = false, dpopJKT = null, defaultResource = null, defaultScopes = null)
         assertEquals(
             listOf("openid", "offline_access", "https://authgear.com/scopes/full-access", "email"),
             request.scope
@@ -49,7 +49,7 @@ class AuthenticateOptionsTest {
     @Test
     fun toRequestIncludesResource() {
         val request = AuthenticateOptions(redirectUri = "com.example://host/path", resource = "https://api.example.com")
-            .toRequest(isSsoEnabled = false, preAuthenticatedURLEnabled = false, dpopJKT = null)
+            .toRequest(isSsoEnabled = false, preAuthenticatedURLEnabled = false, dpopJKT = null, defaultResource = null, defaultScopes = null)
         assertEquals("https://api.example.com", request.resource)
     }
 }

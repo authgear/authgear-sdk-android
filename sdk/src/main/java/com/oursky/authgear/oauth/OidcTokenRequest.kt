@@ -54,3 +54,29 @@ internal data class OidcTokenRequest(
     @SerialName("resource")
     val resource: String? = null
 )
+
+// The form body of the token request, with a null field left out.
+internal fun OidcTokenRequest.toFormBody(): Map<String, String> {
+    val body = mutableMapOf<String, String>()
+    body["grant_type"] = this.grantType.raw
+    body["client_id"] = this.clientId
+    this.xDeviceInfo?.let { body["x_device_info"] = it }
+    this.redirectUri?.let { body["redirect_uri"] = it }
+    this.code?.let { body["code"] = it }
+    this.codeVerifier?.let { body["code_verifier"] = it }
+    this.refreshToken?.let { body["refresh_token"] = it }
+    this.jwt?.let { body["jwt"] = it }
+    this.xApp2AppDeviceKeyJwt?.let { body["x_app2app_device_key_jwt"] = it }
+    this.codeChallenge?.let { body["code_challenge"] = it }
+    this.codeChallengeMethod?.let { body["code_challenge_method"] = it }
+    this.deviceSecret?.let { body["device_secret"] = it }
+    this.requestedTokenType?.let { body["requested_token_type"] = it.raw }
+    this.audience?.let { body["audience"] = it }
+    this.subjectTokenType?.let { body["subject_token_type"] = it.raw }
+    this.subjectToken?.let { body["subject_token"] = it }
+    this.actorTokenType?.let { body["actor_token_type"] = it.raw }
+    this.actorToken?.let { body["actor_token"] = it }
+    this.scope?.let { body["scope"] = it.joinToString(" ") }
+    this.resource?.let { body["resource"] = it }
+    return body
+}
