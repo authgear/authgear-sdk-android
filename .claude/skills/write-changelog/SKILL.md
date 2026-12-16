@@ -44,7 +44,7 @@ A change is breaking when an app that builds and works today can fail to build, 
 - a changed default, or stricter validation of input that was accepted
 - a removed install method or distribution channel apps use (an artifact no longer published, a repository the SDK no longer ships to)
 
-**An open enum may gain entries.** An `enum class` documented as open, with an `UNKNOWN` entry that stands for any value the SDK does not know, may gain entries in a minor release, so a new entry on it goes under `### Added`. Its KDoc says that apps must keep an `else` branch. The same holds for an `abstract class` documented as open, which may gain subclasses.
+**A new enum entry is not breaking.** It goes under `### Added`, although a `when` that lists every value needs a new branch to compile: no existing code behaves differently, and the fix is one line. It is breaking only if existing code then behaves differently, such as the SDK returning the new value where it returned another known one. A value that arrived as `UNKNOWN` may arrive as the new entry; that is not breaking. The same holds for a new subclass of an `abstract class` documented as open.
 
 **Raised minimum versions** (`compileSdk`, Android API level, Kotlin, JDK) can go under `### Changed` in a minor release when raising them is common practice, as when an AndroidX dependency requires a newer `compileSdk`. Give the new value and why apps must follow. Use `### Breaking` only when the raise is unusual for the ecosystem.
 
