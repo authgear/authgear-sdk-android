@@ -772,6 +772,27 @@ public class MainViewModel extends AndroidViewModel implements AuthgearDelegate 
         });
     }
 
+    public void openPasskeySettings() {
+        mIsLoading.setValue(true);
+        SettingOptions options = new SettingOptions();
+        options.setColorScheme(getColorScheme());
+        options.setWechatRedirectURI(MainApplication.AUTHGEAR_WECHAT_REDIRECT_URI);
+        mAuthgear.open(Page.PASSKEY, options, new OnOpenURLListener() {
+            @Override
+            public void onClosed() {
+                mIsLoading.setValue(false);
+                Log.d(TAG, "openPasskeySettings closed");
+            }
+
+            @Override
+            public void onFailed(Throwable throwable) {
+                Log.d(TAG, throwable.toString());
+                mIsLoading.setValue(false);
+                setError(throwable);
+            }
+        });
+    }
+
     public void openChangePassword() {
         mIsLoading.setValue(true);
 
