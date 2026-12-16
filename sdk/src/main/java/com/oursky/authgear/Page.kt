@@ -9,3 +9,10 @@ enum class Page {
     @Deprecated("Use Page.SETTINGS to see a list of identities, and changeEmail / changePhone / etc. to change them.")
     IDENTITY
 }
+
+internal val Page.path: String
+    @Suppress("DEPRECATION")
+    get() = when (this) {
+        Page.SETTINGS -> "/settings"
+        Page.IDENTITY -> "/settings/identities"
+    }

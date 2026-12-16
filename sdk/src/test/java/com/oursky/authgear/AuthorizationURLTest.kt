@@ -288,4 +288,11 @@ class AuthorizationURLTest {
             serverQuery(url)
         )
     }
+
+    @Test
+    fun testPagePath() {
+        assertEquals("/settings", Page.SETTINGS.path)
+        @Suppress("DEPRECATION")
+        assertEquals("/settings/identities", Page.IDENTITY.path)
+    }
 }

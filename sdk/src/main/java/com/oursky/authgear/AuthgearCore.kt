@@ -453,13 +453,7 @@ internal class AuthgearCore(
     }
 
     suspend fun open(page: Page, options: SettingOptions? = null) {
-        openUrl(
-            when (page) {
-                Page.SETTINGS -> "/settings"
-                Page.IDENTITY -> "/settings/identities"
-            },
-            options
-        )
+        openUrl(page.path, options)
     }
 
     @Suppress("RedundantSuspendModifier", "BlockingMethodInNonBlockingContext")
