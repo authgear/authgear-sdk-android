@@ -292,6 +292,7 @@ class AuthorizationURLTest {
     @Test
     fun testPagePath() {
         assertEquals("/settings", Page.SETTINGS.path)
+        assertEquals("/settings/passkey", Page.PASSKEY.path)
         @Suppress("DEPRECATION")
         assertEquals("/settings/identities", Page.IDENTITY.path)
     }
