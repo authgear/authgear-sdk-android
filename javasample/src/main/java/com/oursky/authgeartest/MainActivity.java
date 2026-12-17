@@ -64,6 +64,7 @@ public class MainActivity extends AppCompatActivity {
     private View mAuthenticateBiometric;
     private View mPreAuthenticatedURL;
     private View mOpenSettings;
+    private View mOpenPasskeySettings;
     private View mChangePassword;
     private View mDeleteAccount;
     private View mFetchUserInfo;
@@ -106,6 +107,7 @@ public class MainActivity extends AppCompatActivity {
         mAuthenticateBiometric = findViewById(R.id.authenticateBiometric);
         mPreAuthenticatedURL = findViewById(R.id.preAuthenticatedURL);
         mOpenSettings = findViewById(R.id.openSettings);
+        mOpenPasskeySettings = findViewById(R.id.openPasskeySettings);
         mChangePassword = findViewById(R.id.changePassword);
         mDeleteAccount = findViewById(R.id.deleteAccount);
         mFetchUserInfo = findViewById(R.id.fetchUserInfo);
@@ -170,6 +172,7 @@ public class MainActivity extends AppCompatActivity {
         mAuthenticateBiometric.setOnClickListener(view -> viewModel.authenticateBiometric(this));
         mPreAuthenticatedURL.setOnClickListener(view -> viewModel.preAuthenticatedURL(this));
         mOpenSettings.setOnClickListener(view -> viewModel.openSettings());
+        mOpenPasskeySettings.setOnClickListener(view -> viewModel.openPasskeySettings());
         mChangePassword.setOnClickListener(view -> viewModel.openChangePassword());
         mDeleteAccount.setOnClickListener(view -> viewModel.openDeleteAccount());
         mFetchUserInfo.setOnClickListener(view -> viewModel.fetchUserInfo());
@@ -403,6 +406,7 @@ public class MainActivity extends AppCompatActivity {
         mAuthenticateBiometric.setEnabled(!isLoading && isConfigured && !isLoggedIn && isBiometricEnabled);
         mPreAuthenticatedURL.setEnabled(!isLoading && isConfigured && isLoggedIn && isPreAuthenticatedURLEnabled);
         mOpenSettings.setEnabled(!isLoading && isConfigured && isLoggedIn);
+        mOpenPasskeySettings.setEnabled(!isLoading && isConfigured && isLoggedIn);
         mChangePassword.setEnabled(!isLoading && isConfigured && isLoggedIn);
         mDeleteAccount.setEnabled(!isLoading && isConfigured && isLoggedIn);
         mFetchUserInfo.setEnabled(!isLoading && isConfigured && isLoggedIn);

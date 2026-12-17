@@ -90,12 +90,14 @@ data class AuthenticateOptions @JvmOverloads constructor(
 internal fun AuthenticateOptions.toRequest(
     isSsoEnabled: Boolean,
     preAuthenticatedURLEnabled: Boolean,
-    dpopJKT: String?
+    dpopJKT: String?,
+    defaultResource: String?,
+    defaultScopes: List<String>?
 ): OidcAuthenticationRequest {
     return OidcAuthenticationRequest(
         redirectUri = this.redirectUri,
         responseType = "code",
-        scope = AuthenticateOptions.getScopes(preAuthenticatedURLEnabled, this.scopes),
+        scope = AuthenticateOptions.getScopes(preAuthenticatedURLEnabled, this.scopes ?: defaultScopes),
         isSsoEnabled = isSsoEnabled,
         state = null,
         xState = this.xState,
@@ -110,6 +112,6 @@ internal fun AuthenticateOptions.toRequest(
         authenticationFlowGroup = this.authenticationFlowGroup,
         dpopJKT = dpopJKT,
         oauthProviderAlias = this.oauthProviderAlias,
-        resource = this.resource
+        resource = this.resource ?: defaultResource
     )
 }
