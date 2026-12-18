@@ -24,7 +24,7 @@ jobs:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         publish_dir: ./build/dokka/htmlMultiModule
 
-  test:
+  checks:
     runs-on: macos-15
     steps:
     - uses: actions/checkout@v4
@@ -33,7 +33,7 @@ jobs:
   app:
     if: ${{ github.repository == 'authgear/authgear-sdk-android' }}
     runs-on: macos-15
-    needs: ["test"]
+    needs: ["checks"]
     steps:
     - uses: actions/checkout@v4
     - uses: ruby/setup-ruby@v1
@@ -63,7 +63,7 @@ jobs:
   app2:
     if: ${{ github.repository == 'authgear/authgear-sdk-android' }}
     runs-on: macos-15
-    needs: ["test"]
+    needs: ["checks"]
     steps:
     - uses: actions/checkout@v4
     - uses: ruby/setup-ruby@v1
