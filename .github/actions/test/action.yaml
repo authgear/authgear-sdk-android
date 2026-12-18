@@ -3,9 +3,15 @@ description: Run tests
 runs:
   using: "composite"
   steps:
+  # Each check runs even if another check failed, so one run shows every failing check.
   - run: make sdk
     shell: bash
+  - run: make test
+    if: ${{ !cancelled() }}
+    shell: bash
   - run: make sdk-okhttp
+    if: ${{ !cancelled() }}
     shell: bash
   - run: make app
+    if: ${{ !cancelled() }}
     shell: bash

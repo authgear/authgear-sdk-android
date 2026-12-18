@@ -4,6 +4,7 @@ import com.oursky.authgear.AuthgearCore
 import com.oursky.authgear.ColorScheme
 import com.oursky.authgear.PromptOption
 import com.oursky.authgear.UILocales
+import com.oursky.authgear.net.toQueryParameter
 
 internal data class OidcAuthenticationRequest constructor(
     var redirectUri: String,
@@ -34,7 +35,7 @@ internal fun OidcAuthenticationRequest.toQuery(clientID: String, codeVerifier: A
         "client_id" to clientID,
         "response_type" to this.responseType,
         "redirect_uri" to this.redirectUri,
-        "x_platform" to "android"
+        "x_platform" to AuthgearCore.X_PLATFORM
     )
 
     codeVerifier?.let {
@@ -125,4 +126,16 @@ internal fun OidcAuthenticationRequest.toQuery(clientID: String, codeVerifier: A
     }
 
     return query
+}
+
+// Replaces any query of the endpoint and keeps its fragment, as Uri.Builder.encodedQuery does.
+internal fun OidcAuthenticationRequest.toURL(
+    authorizationEndpoint: String,
+    clientID: String,
+    codeVerifier: AuthgearCore.Verifier?
+): String {
+    val withoutFragment = authorizationEndpoint.substringBefore('#')
+    val fragment = authorizationEndpoint.substring(withoutFragment.length)
+    val query = this.toQuery(clientID, codeVerifier).toQueryParameter()
+    return "${withoutFragment.substringBefore('?')}?$query$fragment"
 }

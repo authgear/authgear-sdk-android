@@ -329,6 +329,8 @@ public class MainViewModel extends AndroidViewModel implements AuthgearDelegate 
                 null,
                 app2appOptions
         );
+        // The native flows run in activities of their own, which cannot reach this view model.
+        MainApplication.setAuthgear(mAuthgear);
         // The resource and scopes are the defaults of every call that takes them.
         String resource = mResource.getValue().isEmpty() ? null : mResource.getValue();
         String scopesInput = mScopes.getValue().trim();
@@ -426,6 +428,16 @@ public class MainViewModel extends AndroidViewModel implements AuthgearDelegate 
                 setError(throwable);
             }
         });
+    }
+
+    /** A native flow signed this user in. It is null when the flow signed nobody in, such as a password reset. */
+    public void onNativeAuthFinished(@Nullable UserInfo userInfo) {
+        if (userInfo == null) {
+            return;
+        }
+        mUserInfo.setValue(userInfo);
+        mCanReauthenticate.setValue(mAuthgear.getCanReauthenticate());
+        updateBiometricState();
     }
 
     public void appendApp2AppRequest(Intent intent) {

@@ -11,6 +11,10 @@ deploy-docs: docs
 sdk:
 	./gradlew :sdk:assembleRelease
 
+.PHONY: test
+test:
+	./gradlew :sdk:testDebugUnitTest
+
 .PHONY:	sdk-okhttp
 sdk-okhttp:
 	./gradlew :sdk-okhttp:assembleRelease
@@ -50,3 +54,8 @@ build-aab-app2:
 upload-aab-app2:
 	bundle exec fastlane upload_aab_app2 \
 		json_key:$(GOOGLE_SERVICE_ACCOUNT_KEY_JSON_FILE)
+
+# bundler-audit is not in the Gemfile; gem exec runs it without installing the bundle.
+.PHONY: ruby-audit
+ruby-audit:
+	gem exec bundler-audit check --update
