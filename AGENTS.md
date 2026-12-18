@@ -95,6 +95,7 @@ Versions are git tags in bare semver (no `v`); pushing a tag to `authgear` publi
 
 - Kotlin, Java, Gradle or manifest changes: the narrowest `./gradlew` compile or test task first, then what `.github/workflows/*.yaml` runs for what you touched.
 - Code covered by the JVM unit tests: `./gradlew :sdk:testDebugUnitTest`. Instrumented tests need an emulator; say so if you could not run them.
+- Gemfile changes: `make ruby-audit`.
 - Integration code changes: a test of the public call in the same diff that asserts what it sends over HTTP and fails without the change.
 - Public API changes: additive (or recorded as breaking), Java-callable, both listener and `suspend` forms, and `make app` and `make docs` still pass.
 - Changes an app can notice: a CHANGELOG entry under `## Unreleased`, written per `write-changelog` (under `### Breaking` if an app that works today can stop building or behave differently).

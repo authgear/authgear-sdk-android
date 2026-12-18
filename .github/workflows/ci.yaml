@@ -11,6 +11,15 @@ on:
     - '!gh-pages'
 
 jobs:
+  # A vulnerable gem fails this job only, so it does not hide the result of the checks.
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+    # The Ruby version comes from .tool-versions.
+    - uses: ruby/setup-ruby@v1
+    - run: make ruby-audit
+
   gh-pages:
     runs-on: macos-15
     needs: ["app"]
