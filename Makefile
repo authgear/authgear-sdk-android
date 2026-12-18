@@ -11,6 +11,10 @@ deploy-docs: docs
 sdk:
 	./gradlew :sdk:assembleRelease
 
+.PHONY: test
+test:
+	./gradlew :sdk:testDebugUnitTest
+
 .PHONY:	sdk-okhttp
 sdk-okhttp:
 	./gradlew :sdk-okhttp:assembleRelease

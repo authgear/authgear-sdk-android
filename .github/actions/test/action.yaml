@@ -5,6 +5,8 @@ runs:
   steps:
   - run: make sdk
     shell: bash
+  - run: make test
+    shell: bash
   - run: make sdk-okhttp
     shell: bash
   - run: make app

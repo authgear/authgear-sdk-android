@@ -24,7 +24,7 @@ This repository is the Authgear SDK for Android (Kotlin, published as `com.authg
 
 - Gradle comes from `./gradlew`; you need a JDK and an Android SDK (`ANDROID_HOME`, or `sdk.dir` in `local.properties`). Ruby and `bundle install` are needed only for fastlane.
 - `make sdk`, `make sdk-okhttp` and `make app` build the SDK, the OkHttp module and the example app (release).
-- `./gradlew :sdk:testDebugUnitTest` runs the JVM unit tests; add `--tests '<fully qualified class>'` or `--tests '<fully qualified class>.<method>'` (wildcards allowed) to run a subset.
+- `make test` runs the JVM unit tests (`./gradlew :sdk:testDebugUnitTest`), as CI does; to run a subset, add `--tests '<fully qualified class>'` or `--tests '<fully qualified class>.<method>'` (wildcards allowed) to the Gradle command.
 - `./gradlew :sdk:connectedDebugAndroidTest` runs the instrumented tests; it needs a device or emulator.
 - `make docs` builds the Dokka API reference from KDoc.
 - To run the example app, copy `local.properties.example` to `local.properties`, then install a debug variant with `./gradlew :javasample:install<Flavor>Debug`.
