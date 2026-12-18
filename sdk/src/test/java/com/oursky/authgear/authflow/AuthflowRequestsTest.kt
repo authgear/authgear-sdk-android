@@ -132,12 +132,18 @@ class AuthflowRequestsTest {
     @Test
     fun theCreateBodyOfAnOauthFlow() {
         assertEquals(
-            """{"type":"login","name":"default","oauth":{"request_uri":"urn:ietf:params:oauth:request_uri:abc"}}""",
-            authflowCreateBody(AuthflowType.LOGIN, "default", "urn:ietf:params:oauth:request_uri:abc", null)
+            """{"type":"login","name":"default","oauth":{"request_uri":"urn:ietf:params:oauth:request_uri:abc","client_id":"client-1"}}""",
+            authflowCreateBody(
+                AuthflowType.LOGIN, "default",
+                AuthflowCreateOAuth("urn:ietf:params:oauth:request_uri:abc", "client-1"), null
+            )
         )
         assertEquals(
-            """{"type":"signup_login","name":"demo","oauth":{"request_uri":"urn:ietf:params:oauth:request_uri:abc"}}""",
-            authflowCreateBody(AuthflowType.SIGNUP_LOGIN, "demo", "urn:ietf:params:oauth:request_uri:abc", null)
+            """{"type":"signup_login","name":"demo","oauth":{"request_uri":"urn:ietf:params:oauth:request_uri:abc","client_id":"a\"b"}}""",
+            authflowCreateBody(
+                AuthflowType.SIGNUP_LOGIN, "demo",
+                AuthflowCreateOAuth("urn:ietf:params:oauth:request_uri:abc", "a\"b"), null
+            )
         )
     }
 

@@ -353,7 +353,9 @@ class Authflow internal constructor(private val authgear: Authgear) {
             val par = core.oauthRepo.pushedAuthorizationRequest(body)
             val text = core.oauthRepo.authflowRequest(
                 AUTHFLOW_CREATE_PATH,
-                authflowCreateBody(flowType, name ?: "default", par.requestUri, null)
+                authflowCreateBody(
+                    flowType, name ?: "default", AuthflowCreateOAuth(par.requestUri, core.clientId), null
+                )
             )
             decodeAuthflowState(decodeAuthflowResult(text), newContext(flowType, verifier.verifier))
         }

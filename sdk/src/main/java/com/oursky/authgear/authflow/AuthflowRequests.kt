@@ -69,16 +69,29 @@ internal fun authflowAuthorizationScopes(
     }
 }
 
+/** The `oauth` option of `POST /api/v1/authentication_flows`. */
+internal data class AuthflowCreateOAuth(
+    val requestUri: String,
+    // The server rejects a client_id other than the one the request_uri was pushed with.
+    val clientId: String
+)
+
 /**
  * The body of `POST /api/v1/authentication_flows`: the `oauth` option with the `request_uri` of the PAR response,
  * or, for account recovery, `url_query`. A null one is left out.
  */
-internal fun authflowCreateBody(type: AuthflowType, name: String, requestUri: String?, urlQuery: String?): String {
+internal fun authflowCreateBody(type: AuthflowType, name: String, oauth: AuthflowCreateOAuth?, urlQuery: String?): String {
     return buildJsonObject {
         put("type", type.raw)
         put("name", name)
-        if (requestUri != null) {
-            put("oauth", buildJsonObject { put("request_uri", requestUri) })
+        if (oauth != null) {
+            put(
+                "oauth",
+                buildJsonObject {
+                    put("request_uri", oauth.requestUri)
+                    put("client_id", oauth.clientId)
+                }
+            )
         }
         if (urlQuery != null) {
             put("url_query", urlQuery)
