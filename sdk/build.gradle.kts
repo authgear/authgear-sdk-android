@@ -72,6 +72,8 @@ dependencies {
     // The org.json of the Android jar is a stub on the JVM, and the Authflow types hand raw JSON to the app as JSONObject.
     testImplementation("org.json:json:20240303")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    // Runs the public API on the JVM, where the Android framework classes are stubs.
+    testImplementation("org.robolectric:robolectric:4.18.1")
     androidTestImplementation("androidx.test.ext:junit:1.1.2")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.3.0")
 }
