@@ -45,6 +45,17 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".nativeauth.NativeAuthActivity"
+            android:exported="false"
+            android:label="Authenticate Natively"
+            android:theme="@style/AppTheme.NoActionBar" />
+        <activity
+            android:name=".nativeauth.NativeAuthFlowActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|locale|layoutDirection|density|fontScale"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/AppTheme.NoActionBar" />
+        <activity
             android:name="com.oursky.authgear.OAuthRedirectActivity"
             android:exported="true">
             <intent-filter>

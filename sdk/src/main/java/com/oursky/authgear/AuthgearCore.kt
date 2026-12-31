@@ -21,11 +21,10 @@ import com.oursky.authgear.data.assetlink.AssetLinkRepo
 import com.oursky.authgear.data.key.KeyRepo
 import com.oursky.authgear.data.oauth.OAuthRepo
 import com.oursky.authgear.dpop.DPoPProvider
-import com.oursky.authgear.net.toQueryParameter
 import com.oursky.authgear.oauth.OidcAuthenticationRequest
 import com.oursky.authgear.oauth.OidcTokenRequest
 import com.oursky.authgear.oauth.OidcTokenResponse
-import com.oursky.authgear.oauth.toQuery
+import com.oursky.authgear.oauth.toURL
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -57,14 +56,14 @@ internal class AuthgearCore(
     val clientId: String,
     private val authgearEndpoint: String,
     private val isSsoEnabled: Boolean,
-    private val preAuthenticatedURLEnabled: Boolean,
+    internal val preAuthenticatedURLEnabled: Boolean,
     private val app2AppOptions: App2AppOptions,
-    private val dPoPProvider: DPoPProvider,
+    internal val dPoPProvider: DPoPProvider,
     private val tokenStorage: TokenStorage,
     private val uiImplementation: UIImplementation,
     private val storage: ContainerStorage,
     private val sharedStorage: InterAppSharedStorage,
-    private val oauthRepo: OAuthRepo,
+    internal val oauthRepo: OAuthRepo,
     private val keyRepo: KeyRepo,
     private val assetLinkRepo: AssetLinkRepo,
     private val name: String
@@ -90,6 +89,9 @@ internal class AuthgearCore(
         internal const val KEY_REDIRECT_URL = "redirectUrl"
         internal const val KEY_WECHAT_REDIRECT_URI = "wechat_redirect_uri"
         internal const val CODE_CHALLENGE_METHOD = "S256"
+
+        /** The `x_platform` this SDK sends. */
+        internal const val X_PLATFORM = "android"
     }
 
     data class SuspendHolder<T>(val name: String, val continuation: Continuation<T>)
@@ -100,8 +102,10 @@ internal class AuthgearCore(
     )
 
     private var isInitialized = false
-    private var defaultResource: String? = null
-    private var defaultScopes: List<String>? = null
+    internal var defaultResource: String? = null
+        private set
+    internal var defaultScopes: List<String>? = null
+        private set
     private var refreshToken: String? = null
     var accessToken: String? = null
         private set
@@ -129,6 +133,10 @@ internal class AuthgearCore(
             requireMinimumApp2AppAPILevel()
         }
     }
+
+    /** The name of this container, which tells a state that belongs to another one. */
+    internal val containerName: String
+        get() = name
 
     val canReauthenticate: Boolean
         get() {
@@ -161,7 +169,7 @@ internal class AuthgearCore(
         }
     }
 
-    private fun requireIsInitialized() {
+    internal fun requireIsInitialized() {
         require(isInitialized) {
             "Authgear is not configured. Did you forget to call configure?"
         }
@@ -244,13 +252,13 @@ internal class AuthgearCore(
         verifier: Verifier = generateCodeVerifier()
     ): AuthenticationRequest {
         requireIsInitialized()
-        val request = options.copy(
-            resource = options.resource ?: defaultResource,
-            scopes = options.scopes ?: defaultScopes
-        ).toRequest(
+        val request = options.toRequest(
             this.isSsoEnabled,
             this.preAuthenticatedURLEnabled,
-            dpopJKT = dPoPProvider.computeJKT())
+            dpopJKT = dPoPProvider.computeJKT(),
+            defaultResource = defaultResource,
+            defaultScopes = defaultScopes
+        )
         val authorizeUri = authorizeEndpoint(this.clientId, request, verifier)
         return AuthenticationRequest(authorizeUri, request.redirectUri, verifier)
     }
@@ -466,6 +474,44 @@ internal class AuthgearCore(
     @Suppress("RedundantSuspendModifier", "BlockingMethodInNonBlockingContext")
     suspend fun promoteAnonymousUser(options: PromoteOptions): UserInfo {
         requireIsInitialized()
+        val loginHint = makeAnonymousPromotionLoginHint()
+
+        val codeVerifier = this.setupVerifier()
+
+        val authorizeUrl = authorizeEndpoint(
+            this.clientId,
+            OidcAuthenticationRequest(
+                redirectUri = options.redirectUri,
+                responseType = "code",
+                scope = AuthenticateOptions.getScopes(false, options.scopes ?: defaultScopes),
+                isSsoEnabled = this.isSsoEnabled,
+                prompt = listOf(PromptOption.LOGIN),
+                loginHint = loginHint,
+                state = null,
+                xState = options.xState,
+                uiLocales = options.uiLocales,
+                colorScheme = options.colorScheme,
+                wechatRedirectURI = options.wechatRedirectURI,
+                resource = options.resource ?: defaultResource
+            ),
+            codeVerifier
+        )
+        val deepLink = openAuthorizeUrl(options.redirectUri, authorizeUrl)
+        val result = finishAuthorization(deepLink)
+        deleteAnonymousKeyId()
+        return result
+    }
+
+    internal fun deleteAnonymousKeyId() {
+        storage.deleteAnonymousKeyId(name)
+    }
+
+    /**
+     * The `login_hint` that identifies the anonymous user of this device to the server, for promoting it.
+     * Throws [AnonymousUserNotFoundException] when this device has no anonymous key.
+     */
+    @Suppress("RedundantSuspendModifier", "BlockingMethodInNonBlockingContext")
+    internal suspend fun makeAnonymousPromotionLoginHint(): String {
         val keyId = storage.getAnonymousKeyId(name)
             ?: throw AnonymousUserNotFoundException()
         val keyPair = keyRepo.getAnonymousKey(keyId)
@@ -495,31 +541,7 @@ internal class AuthgearCore(
             StandardCharsets.UTF_8.name()
         )
         }"
-
-        val codeVerifier = this.setupVerifier()
-
-        val authorizeUrl = authorizeEndpoint(
-            this.clientId,
-            OidcAuthenticationRequest(
-                redirectUri = options.redirectUri,
-                responseType = "code",
-                scope = AuthenticateOptions.getScopes(false, options.scopes ?: defaultScopes),
-                isSsoEnabled = this.isSsoEnabled,
-                prompt = listOf(PromptOption.LOGIN),
-                loginHint = loginHint,
-                state = null,
-                xState = options.xState,
-                uiLocales = options.uiLocales,
-                colorScheme = options.colorScheme,
-                wechatRedirectURI = options.wechatRedirectURI,
-                resource = options.resource ?: defaultResource
-            ),
-            codeVerifier
-        )
-        val deepLink = openAuthorizeUrl(options.redirectUri, authorizeUrl)
-        val result = finishAuthorization(deepLink)
-        storage.deleteAnonymousKeyId(name)
-        return result
+        return loginHint
     }
 
     suspend fun fetchUserInfo(): UserInfo {
@@ -591,10 +613,7 @@ internal class AuthgearCore(
         codeVerifier: Verifier?
     ): Uri {
         val config = oauthRepo.getOidcConfiguration()
-        val query = request.toQuery(clientID, codeVerifier)
-        return Uri.parse(config.authorizationEndpoint).buildUpon().let {
-            it.encodedQuery(query.toQueryParameter())
-        }.build()
+        return Uri.parse(request.toURL(config.authorizationEndpoint, clientID, codeVerifier))
     }
 
     private fun setupVerifier(): Verifier {
@@ -604,7 +623,7 @@ internal class AuthgearCore(
         return verifier
     }
 
-    private fun generateCodeVerifier(): Verifier {
+    internal fun generateCodeVerifier(): Verifier {
         // https://datatracker.ietf.org/doc/html/rfc7636#section-4.1
         // It is RECOMMENDED that the output of
         // a suitable random number generator be used to create a 32-octet
@@ -779,6 +798,14 @@ internal class AuthgearCore(
                 errorURI = errorURI
             )
         val codeVerifier = verifier?.verifier ?: storage.getOidcCodeVerifier(name)
+        return exchangeCode(code, redirectUri, codeVerifier)
+    }
+
+    /**
+     * Exchanges an authorization code for a new session. `redirectUri` is null for the code of an Authentication
+     * Flow, which has no redirect URI.
+     */
+    internal fun exchangeCode(code: String, redirectUri: String?, codeVerifier: String?): UserInfo {
         var app2appJwt: String? = null
         if (app2AppOptions.isEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             app2appJwt = app2app.generateApp2AppJWT(forceNewKey = true)
@@ -865,6 +892,14 @@ internal class AuthgearCore(
                 errorURI = errorURI
             )
         val codeVerifier = verifier?.verifier ?: storage.getOidcCodeVerifier(name)
+        return exchangeCodeForReauthentication(code, redirectUri, codeVerifier)
+    }
+
+    /**
+     * Exchanges an authorization code for a new ID token, which replaces the one in memory. Nothing else changes.
+     * `redirectUri` is null for the code of an Authentication Flow, which has no redirect URI.
+     */
+    internal fun exchangeCodeForReauthentication(code: String, redirectUri: String?, codeVerifier: String?): UserInfo {
         var app2appJwt: String? = null
         if (app2AppOptions.isEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             app2appJwt = app2app.generateApp2AppJWT(forceNewKey = false)

@@ -12,7 +12,9 @@ import androidx.annotation.WorkerThread
 import com.oursky.authgear.app2app.App2AppAuthenticateOptions
 import com.oursky.authgear.app2app.App2AppAuthenticateRequest
 import com.oursky.authgear.app2app.App2AppOptions
+import com.oursky.authgear.authflow.Authflow
 import com.oursky.authgear.data.assetlink.AssetLinkRepoHttp
+import com.oursky.authgear.data.key.KeyRepo
 import com.oursky.authgear.data.key.KeyRepoKeystore
 import com.oursky.authgear.data.oauth.OAuthRepoHttp
 import com.oursky.authgear.dpop.DefaultDPoPProvider
@@ -21,19 +23,51 @@ import com.oursky.authgear.net.HTTPClient
 import kotlinx.coroutines.*
 import java.util.*
 
-class Authgear @JvmOverloads
-constructor(
+class Authgear
+// Tests pass keys and storage that do not need the Android Keystore, which the JVM does not have.
+internal constructor(
     application: Application,
     clientId: String,
     authgearEndpoint: String,
-    tokenStorage: TokenStorage = PersistentTokenStorage(application),
-    uiImplementation: UIImplementation = CustomTabsUIImplementation(),
-    httpClient: HTTPClient = DefaultHTTPClient(),
-    isSsoEnabled: Boolean = false,
-    preAuthenticatedURLEnabled: Boolean = false,
-    name: String? = null,
-    app2AppOptions: App2AppOptions = App2AppOptions(isEnabled = false)
+    tokenStorage: TokenStorage,
+    uiImplementation: UIImplementation,
+    httpClient: HTTPClient,
+    isSsoEnabled: Boolean,
+    preAuthenticatedURLEnabled: Boolean,
+    name: String?,
+    app2AppOptions: App2AppOptions,
+    keyRepo: KeyRepo,
+    sharedStorage: InterAppSharedStorage,
+    containerStorage: ContainerStorage
 ) {
+    @JvmOverloads
+    constructor(
+        application: Application,
+        clientId: String,
+        authgearEndpoint: String,
+        tokenStorage: TokenStorage = PersistentTokenStorage(application),
+        uiImplementation: UIImplementation = CustomTabsUIImplementation(),
+        httpClient: HTTPClient = DefaultHTTPClient(),
+        isSsoEnabled: Boolean = false,
+        preAuthenticatedURLEnabled: Boolean = false,
+        name: String? = null,
+        app2AppOptions: App2AppOptions = App2AppOptions(isEnabled = false)
+    ) : this(
+        application,
+        clientId,
+        authgearEndpoint,
+        tokenStorage,
+        uiImplementation,
+        httpClient,
+        isSsoEnabled,
+        preAuthenticatedURLEnabled,
+        name,
+        app2AppOptions,
+        KeyRepoKeystore(),
+        PersistentInterAppSharedStorage(application),
+        PersistentContainerStorage(application)
+    )
+
     companion object {
         @Suppress("unused")
         private val TAG = Authgear::class.java.simpleName
@@ -43,8 +77,6 @@ constructor(
 
     init {
         val name = name ?: "default"
-        val keyRepo = KeyRepoKeystore()
-        val sharedStorage = PersistentInterAppSharedStorage(application)
         val dpopProvider = DefaultDPoPProvider(
             namespace = name,
             keyRepo = keyRepo,
@@ -63,7 +95,7 @@ constructor(
             dpopProvider,
             tokenStorage,
             uiImplementation,
-            PersistentContainerStorage(application),
+            containerStorage,
             sharedStorage,
             oauthRepo,
             keyRepo,
@@ -72,7 +104,12 @@ constructor(
         )
     }
 
-    private val scope = CoroutineScope(Dispatchers.IO)
+    internal val scope = CoroutineScope(Dispatchers.IO)
+
+    /**
+     * Runs an Authentication Flow with your own UI instead of AuthUI. See [Authflow].
+     */
+    val authflow: Authflow = Authflow(this)
 
     /**
      * OAuth client ID.

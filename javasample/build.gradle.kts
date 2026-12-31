@@ -116,6 +116,9 @@ dependencies {
     implementation("com.google.android.material:material:1.2.1")
     implementation("com.tencent.mm.opensdk:wechat-sdk-android:6.8.34")
     implementation("androidx.biometric:biometric:1.2.0-alpha03")
+    // For the passkeys of the Authflow API. The play-services library serves Android 13 and lower.
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     testImplementation("junit:junit:4.12")
     androidTestImplementation("androidx.test.ext:junit:1.1.2")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.3.0")
